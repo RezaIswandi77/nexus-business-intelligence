@@ -43,7 +43,9 @@ export default function Dashboard() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
-  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);\n  const [inviteEmail, setInviteEmail] = useState("");\n  const [inviteRole, setInviteRole] = useState("sales");
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState("sales");
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [salesTarget, setSalesTarget] = useState<SalesTarget | null>(null);
