@@ -16,12 +16,14 @@ type Deal = { id: string; title: string; value: number | string; stage: string; 
 type Customer = { id: string; name: string; email: string | null; phone: string | null; company: string | null; status: "active" | "inactive" | "prospect"; notes: string | null; created_at: string };
 type TeamMember = { id: string; full_name: string | null; avatar_url: string | null; role: string; joined_at: string; is_current_user: boolean };
 type AuditLog = { id: number; action: string; entity_type: string; entity_id: string | null; created_at: string };
+type ActivityItem = { id: string; type: string; title: string; description: string | null; due_at: string | null; completed_at: string | null; created_at: string };
+type SalesTarget = { id: string; target_amount: number | string; period_start: string; period_end: string };
 type Membership = { organization_id: string; role: string; organizations: { id: string; name: string; slug: string } | null };
-type View = "Overview" | "Leads" | "Pipeline" | "Customers" | "Analytics" | "Team" | "Activity" | "Settings";
+type View = "Overview" | "Leads" | "Pipeline" | "Customers" | "Analytics" | "Tasks" | "Team" | "Activity" | "Settings";
 const navItems: { label: View; icon: typeof LayoutDashboard }[] = [
   { label: "Overview", icon: LayoutDashboard }, { label: "Leads", icon: Users },
   { label: "Pipeline", icon: TrendingUp }, { label: "Customers", icon: BriefcaseBusiness },
-  { label: "Analytics", icon: Target },
+  { label: "Analytics", icon: Target }, { label: "Tasks", icon: CalendarDays },
 ];
 const money = (n: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
 const friendlyError = (e: unknown) => e instanceof Error ? e.message : "Something went wrong. Please try again.";
@@ -42,6 +44,10 @@ export default function Dashboard() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [activities, setActivities] = useState<ActivityItem[]>([]);
+  const [salesTarget, setSalesTarget] = useState<SalesTarget | null>(null);
+  const [targetAmount, setTargetAmount] = useState("0");
+  const [activityForm, setActivityForm] = useState({ title: "", type: "task", description: "", due_at: "" });
   const [showCustomerModal, setShowCustomerModal] = useState(false);
   const [customerForm, setCustomerForm] = useState({ name: "", company: "", email: "", phone: "", status: "active" as Customer["status"], notes: "" });
   const [activeNav, setActiveNav] = useState<View>("Overview");
@@ -110,17 +116,24 @@ export default function Dashboard() {
         setCustomers([]);
         setTeamMembers([]);
         setAuditLogs([]);
+        setActivities([]);
+        setSalesTarget(null);
         return;
       }
       const org = { id: membership.organization_id, name: membership.organizations.name, role: membership.role };
       setOrganization(org);
       setWorkspaceName(org.name);
-      const [leadResult, dealResult, customerResult, memberResult, auditResult] = await Promise.all([
+      const today = new Date();
+      const monthStart = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10);
+      const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().slice(0, 10);
+      const [leadResult, dealResult, customerResult, memberResult, auditResult, activityResult, targetResult] = await Promise.all([
         supabase.from("leads").select("id,name,company,email,estimated_value,status,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
         supabase.from("deals").select("id,title,value,stage,probability").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
         supabase.from("customers").select("id,name,email,phone,company,status,notes,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(200),
         supabase.from("memberships").select("user_id,role,created_at").eq("organization_id", org.id).order("created_at", { ascending: true }).limit(100),
         supabase.from("audit_logs").select("id,action,entity_type,entity_id,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
+        supabase.from("activities").select("id,type,title,description,due_at,completed_at,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
+        supabase.from("sales_targets").select("id,target_amount,period_start,period_end").eq("organization_id", org.id).eq("period_start", monthStart).eq("period_end", monthEnd).order("created_at", { ascending: false }).limit(1),
       ]);
       if (leadResult.error) throw leadResult.error;
       if (dealResult.error) throw dealResult.error;
@@ -142,6 +155,12 @@ export default function Dashboard() {
       setDeals((dealResult.data ?? []) as Deal[]);
       setCustomers((customerResult.data ?? []) as Customer[]);
       setAuditLogs((auditResult.data ?? []) as AuditLog[]);
+      if (activityResult.error) throw activityResult.error;
+      if (targetResult.error) throw targetResult.error;
+      setActivities((activityResult.data ?? []) as ActivityItem[]);
+      const currentTarget = ((targetResult.data ?? []) as SalesTarget[])[0] ?? null;
+      setSalesTarget(currentTarget);
+      setTargetAmount(String(currentTarget?.target_amount ?? 0));
     } catch (error) {
       notify(friendlyError(error));
     } finally {
@@ -322,6 +341,66 @@ export default function Dashboard() {
     }
   }
 
+  async function saveSalesTarget(event: FormEvent) {
+    event.preventDefault();
+    if (!user || !organization) return;
+    const amount = Number(targetAmount);
+    if (!Number.isFinite(amount) || amount <= 0) { notify("Enter a target amount greater than zero."); return; }
+    const now = new Date();
+    const periodStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+    const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
+    setLoading(true);
+    try {
+      const payload = { organization_id: organization.id, user_id: null, period_start: periodStart, period_end: periodEnd, target_amount: amount };
+      const result = salesTarget
+        ? await supabase.from("sales_targets").update({ target_amount: amount }).eq("id", salesTarget.id).eq("organization_id", organization.id)
+        : await supabase.from("sales_targets").insert(payload);
+      if (result.error) throw result.error;
+      await loadWorkspace(user.id);
+      notify("Monthly sales target saved.");
+    } catch (error) { notify(friendlyError(error)); }
+    finally { setLoading(false); }
+  }
+
+  async function addActivity(event: FormEvent) {
+    event.preventDefault();
+    if (!user || !organization) return;
+    const title = activityForm.title.trim();
+    if (!title) { notify("Activity title is required."); return; }
+    setLoading(true);
+    try {
+      const { error } = await supabase.from("activities").insert({
+        organization_id: organization.id,
+        type: activityForm.type,
+        title,
+        description: activityForm.description.trim() || null,
+        due_at: activityForm.due_at ? new Date(activityForm.due_at).toISOString() : null,
+        created_by: user.id,
+      });
+      if (error) throw error;
+      setActivityForm({ title: "", type: "task", description: "", due_at: "" });
+      await loadWorkspace(user.id);
+      notify("Activity added.");
+    } catch (error) { notify(friendlyError(error)); }
+    finally { setLoading(false); }
+  }
+
+  async function toggleActivity(activity: ActivityItem) {
+    if (!user || !organization) return;
+    const completed = !activity.completed_at;
+    const { error } = await supabase.from("activities").update({ completed_at: completed ? new Date().toISOString() : null }).eq("id", activity.id).eq("organization_id", organization.id);
+    if (error) notify(friendlyError(error));
+    else { await loadWorkspace(user.id); notify(completed ? "Activity completed." : "Activity reopened."); }
+  }
+
+  async function deleteActivity(id: string) {
+    if (!user || !organization) return;
+    if (!window.confirm("Delete this activity?")) return;
+    const { error } = await supabase.from("activities").delete().eq("id", id).eq("organization_id", organization.id);
+    if (error) notify(friendlyError(error));
+    else { await loadWorkspace(user.id); notify("Activity deleted."); }
+  }
+
   async function saveWorkspaceName(event: FormEvent) {
     event.preventDefault();
     if (!user || !organization) return;
@@ -424,8 +503,8 @@ export default function Dashboard() {
         </section>}
         {activeNav==="Pipeline"&&<section className="panel leads-panel"><div className="panel-heading"><div><h2>Sales pipeline</h2><p>Deals stored in your organization.</p></div></div><div className="stage-list" style={{padding:"20px 0"}}>{deals.map(d=><div className="stage-row" key={d.id}><span className="stage-dot stage-purple"/><span>{d.title}</span><strong>{money(Number(d.value))}</strong><small>{d.probability}%</small><select className="inline-status" value={d.stage} onChange={e=>void updateDealStage(d.id,e.target.value)}>{["qualification","proposal","negotiation","won","lost"].map(stage=><option key={stage} value={stage}>{stage}</option>)}</select><button className="icon-button" disabled={loading} aria-label={`Edit deal ${d.title}`} title="Edit deal" onClick={()=>{setEditingDeal(d);setDealForm({title:d.title,value:String(d.value),stage:d.stage,probability:String(d.probability)});setShowDealModal(true);}}><Pencil size={14}/></button><button className="icon-button" disabled={loading || !["owner","admin","manager"].includes(organization.role)} aria-label={`Delete deal ${d.title}`} title="Delete deal" onClick={()=>void deleteRecord("deals",d.id,"deal")}><Trash2 size={14}/></button></div>)}{!deals.length&&<div className="empty-state">No deals yet. Create your first deal to build the pipeline.</div>}</div></section>}
         {activeNav==="Customers"&&<section className="panel leads-panel"><div className="panel-heading leads-heading"><div><h2>Customer directory</h2><p>Manage customer relationships in this workspace.</p></div><button className="primary-button" onClick={()=>setShowCustomerModal(true)}><Plus size={15}/> Add customer</button></div><div className="table-scroll"><table><thead><tr><th>CUSTOMER</th><th>COMPANY</th><th>CONTACT</th><th>STATUS</th><th>ADDED</th><th>ACTIONS</th></tr></thead><tbody>{filteredCustomers.map(customer=><tr key={customer.id}><td><div className="lead-person"><span className="lead-avatar lavender">{customer.name.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase()}</span><span><strong>{customer.name}</strong><small>{customer.notes || "Customer record"}</small></span></div></td><td>{customer.company || "—"}</td><td><span>{customer.email || "—"}</span><small style={{display:"block"}}>{customer.phone || ""}</small></td><td><select aria-label={`Status for ${customer.name}`} value={customer.status} onChange={e=>updateCustomerStatus(customer.id,e.target.value as Customer["status"])}><option value="active">Active</option><option value="prospect">Prospect</option><option value="inactive">Inactive</option></select></td><td>{new Date(customer.created_at).toLocaleDateString("id-ID")}</td><td><button className="icon-button" disabled={loading} aria-label={`Edit customer ${customer.name}`} title="Edit customer" onClick={()=>{setEditingCustomer(customer);setCustomerForm({name:customer.name,company:customer.company??"",email:customer.email??"",phone:customer.phone??"",status:customer.status,notes:customer.notes??""});setShowCustomerModal(true);}}><Pencil size={14}/></button><button className="icon-button" disabled={loading || !["owner","admin","manager"].includes(organization.role)} aria-label={`Delete customer ${customer.name}`} title="Delete customer" onClick={()=>void deleteRecord("customers",customer.id,"customer")}><Trash2 size={14}/></button></td></tr>)}</tbody></table>{customers.length===0&&<div className="empty-state">No customers yet. Add your first customer to start building the directory.</div>}{customers.length>0&&filteredCustomers.length===0&&<div className="empty-state">No customers match your search.</div>}</div><div className="table-footer"><span><strong>{filteredCustomers.length}</strong> of {customers.length} customers</span><span className="demo-note"><Zap size={13}/> Live database</span></div></section>}
-        {activeNav==="Analytics"&&<><section className="metrics-grid"><article className="metric-card"><span>Total leads</span><strong>{leads.length}</strong><small>All recorded opportunities</small></article><article className="metric-card"><span>Qualified leads</span><strong>{qualifiedLeads}</strong><small>{leads.length?Math.round(qualifiedLeads/leads.length*100):0}% of all leads</small></article><article className="metric-card"><span>Won deals</span><strong>{wonDeals}</strong><small>{lostDeals} lost deals</small></article><article className="metric-card"><span>Won revenue</span><strong>{money(revenue)}</strong><small>Closed-won value</small></article></section><section className="panel"><div className="panel-heading"><div><h2>Pipeline breakdown</h2><p>Current distribution based on saved deals.</p></div></div><div style={{display:"grid",gap:18,padding:"8px 0"}}>{stageCounts.map(item=><div key={item.stage} style={{display:"grid",gap:7}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong style={{textTransform:"capitalize"}}>{item.stage}</strong><span>{item.count} deals · {money(item.value)}</span></div><div style={{height:9,background:"var(--surface-muted, #edf0f5)",borderRadius:20,overflow:"hidden"}}><div style={{height:"100%",width:`${deals.length?item.count/deals.length*100:0}%`,background:"var(--accent, #7665e8)",borderRadius:20}}/></div></div>)}</div><div className="table-footer"><span>Conversion rate: <strong>{conversion}%</strong></span><span>Active pipeline: <strong>{money(pipelineValue)}</strong></span></div></section></>}
-        {activeNav==="Team"&&<section className="panel"><div className="panel-heading"><div><h2>Workspace team</h2><p>People who currently have access to this workspace.</p></div><span className="date-pill">{teamMembers.length} members</span></div><div className="table-scroll"><table><thead><tr><th>MEMBER</th><th>ROLE</th><th>JOINED</th><th>ACCESS</th></tr></thead><tbody>{teamMembers.map(member=><tr key={member.id}><td><div className="lead-person"><span className="lead-avatar lavender">{(member.full_name||"M").split(" ").map(part=>part[0]).slice(0,2).join("").toUpperCase()}</span><span><strong>{member.full_name||"Unnamed member"}{member.is_current_user?" (You)":""}</strong><small>{member.id.slice(0,8)}…</small></span></div></td><td><span style={{textTransform:"capitalize"}}>{member.role}</span></td><td>{new Date(member.joined_at).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})}</td><td><span className="status-pill active">Workspace member</span></td></tr>)}</tbody></table>{teamMembers.length===0&&<div className="empty-state">No workspace members were found.</div>}</div><div className="table-footer"><span>Member details are read from Supabase.</span><span className="demo-note"><Zap size={13}/> Live database</span></div></section>}
+        {activeNav==="Analytics"&&<><section className="metrics-grid"><article className="metric-card"><span>Total leads</span><strong>{leads.length}</strong><small>All recorded opportunities</small></article><article className="metric-card"><span>Qualified leads</span><strong>{qualifiedLeads}</strong><small>{leads.length?Math.round(qualifiedLeads/leads.length*100):0}% of all leads</small></article><article className="metric-card"><span>Won deals</span><strong>{wonDeals}</strong><small>{lostDeals} lost deals</small></article><article className="metric-card"><span>Won revenue</span><strong>{money(revenue)}</strong><small>Closed-won value</small></article></section><section className="panel"><div className="panel-heading"><div><h2>Pipeline breakdown</h2><p>Current distribution based on saved deals.</p></div></div><div style={{display:"grid",gap:18,padding:"8px 0"}}>{stageCounts.map(item=><div key={item.stage} style={{display:"grid",gap:7}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong style={{textTransform:"capitalize"}}>{item.stage}</strong><span>{item.count} deals · {money(item.value)}</span></div><div style={{height:9,background:"var(--surface-muted, #edf0f5)",borderRadius:20,overflow:"hidden"}}><div style={{height:"100%",width:`${deals.length?item.count/deals.length*100:0}%`,background:"var(--accent, #7665e8)",borderRadius:20}}/></div></div>)}</div><div className="table-footer"><span>Conversion rate: <strong>{conversion}%</strong></span><span>Active pipeline: <strong>{money(pipelineValue)}</strong></span></div></section><section className="panel"><div className="panel-heading"><div><h2>Monthly sales target</h2><p>Set a workspace revenue target for this calendar month.</p></div><span className="date-pill">{salesTarget?`${Math.round(Number(revenue)/Math.max(1,Number(salesTarget.target_amount))*100)}% achieved`:"Not set"}</span></div><form onSubmit={saveSalesTarget} style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"end",marginTop:14}}><label style={{display:"grid",gap:6,flex:"1 1 220px"}}>Target amount (IDR)<input type="number" min="1" step="1000" value={targetAmount} onChange={e=>setTargetAmount(e.target.value)} required disabled={!["owner","admin","manager"].includes(organization.role)}/></label><button type="submit" className="primary-button" disabled={loading||!["owner","admin","manager"].includes(organization.role)}>Save target</button></form>{salesTarget&&<div style={{marginTop:16}}><div style={{display:"flex",justifyContent:"space-between",gap:10}}><span>{money(Number(revenue))} won</span><strong>{money(Number(salesTarget.target_amount))}</strong></div><div style={{height:9,background:"var(--surface-muted, #edf0f5)",borderRadius:20,overflow:"hidden",marginTop:8}}><div style={{height:"100%",width:`${Math.min(100,Number(revenue)/Math.max(1,Number(salesTarget.target_amount))*100)}%`,background:"var(--accent, #7665e8)"}}/></div></div>}</section></>}
+        <>{activeNav==="Tasks"&&<><section className="panel"><div className="panel-heading"><div><h2>Activities & tasks</h2><p>Track follow-ups and keep sales work moving.</p></div><span className="date-pill">{activities.filter(item=>!item.completed_at).length} open</span></div><form onSubmit={addActivity} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:10,margin:"16px 0"}}><label style={{display:"grid",gap:5}}>Activity title<input value={activityForm.title} onChange={e=>setActivityForm({...activityForm,title:e.target.value})} placeholder="Call prospective customer" required maxLength={120}/></label><label style={{display:"grid",gap:5}}>Type<select value={activityForm.type} onChange={e=>setActivityForm({...activityForm,type:e.target.value})}><option value="task">Task</option><option value="call">Call</option><option value="meeting">Meeting</option><option value="email">Email</option><option value="note">Note</option></select></label><label style={{display:"grid",gap:5}}>Due date<input type="datetime-local" value={activityForm.due_at} onChange={e=>setActivityForm({...activityForm,due_at:e.target.value})}/></label><label style={{display:"grid",gap:5}}>Description<input value={activityForm.description} onChange={e=>setActivityForm({...activityForm,description:e.target.value})} placeholder="Optional details"/></label><div style={{display:"flex",alignItems:"end"}}><button type="submit" className="primary-button" disabled={loading}>Add activity</button></div></form><div className="table-scroll"><table><thead><tr><th>ACTIVITY</th><th>TYPE</th><th>DUE</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{activities.map(item=><tr key={item.id}><td><strong>{item.title}</strong>{item.description&&<small style={{display:"block",color:"var(--muted)"}}>{item.description}</small>}</td><td style={{textTransform:"capitalize"}}>{item.type}</td><td>{item.due_at?new Date(item.due_at).toLocaleString("id-ID"):"—"}</td><td><span className={item.completed_at?"status-pill active":"status-pill pending"}>{item.completed_at?"Completed":"Open"}</span></td><td><button className="secondary-button" onClick={()=>void toggleActivity(item)} disabled={loading}>{item.completed_at?"Reopen":"Complete"}</button> <button className="icon-button" title="Delete activity" aria-label={`Delete ${item.title}`} onClick={()=>void deleteActivity(item.id)} disabled={loading}><Trash2 size={14}/></button></td></tr>)}</tbody></table>{activities.length===0&&<div className="empty-state">No activities yet. Add your first follow-up above.</div>}</div><div className="table-footer"><span>{activities.length} activities</span><span className="demo-note"><Zap size={13}/> Live database</span></div></section></>}</>{activeNav==="Team"&&<section className="panel"><div className="panel-heading"><div><h2>Workspace team</h2><p>People who currently have access to this workspace.</p></div><span className="date-pill">{teamMembers.length} members</span></div><div className="table-scroll"><table><thead><tr><th>MEMBER</th><th>ROLE</th><th>JOINED</th><th>ACCESS</th></tr></thead><tbody>{teamMembers.map(member=><tr key={member.id}><td><div className="lead-person"><span className="lead-avatar lavender">{(member.full_name||"M").split(" ").map(part=>part[0]).slice(0,2).join("").toUpperCase()}</span><span><strong>{member.full_name||"Unnamed member"}{member.is_current_user?" (You)":""}</strong><small>{member.id.slice(0,8)}…</small></span></div></td><td><span style={{textTransform:"capitalize"}}>{member.role}</span></td><td>{new Date(member.joined_at).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})}</td><td><span className="status-pill active">Workspace member</span></td></tr>)}</tbody></table>{teamMembers.length===0&&<div className="empty-state">No workspace members were found.</div>}</div><div className="table-footer"><span>Member details are read from Supabase.</span><span className="demo-note"><Zap size={13}/> Live database</span></div></section>}
         {activeNav==="Activity"&&<section className="panel"><div className="panel-heading"><div><h2>Activity log</h2><p>Recent changes to leads, deals and customers. Visible to workspace owners and admins.</p></div><span className="date-pill">{auditLogs.length} events</span></div><div className="table-scroll"><table><thead><tr><th>ACTION</th><th>RECORD TYPE</th><th>RECORD ID</th><th>WHEN</th></tr></thead><tbody>{auditLogs.map(log=><tr key={log.id}><td><span className="status-pill active" style={{textTransform:"capitalize"}}>{log.action}</span></td><td style={{textTransform:"capitalize"}}>{log.entity_type}</td><td><code>{log.entity_id?log.entity_id.slice(0,8)+"…":"—"}</code></td><td>{new Date(log.created_at).toLocaleString("id-ID")}</td></tr>)}</tbody></table>{auditLogs.length===0&&<div className="empty-state">No visible activity yet. Only workspace owners and admins can read this log.</div>}</div><div className="table-footer"><span>Latest 100 events</span><span className="demo-note"><Zap size={13}/> Database audit trail</span></div></section>}
         {activeNav==="Settings"&&<section className="panel"><div className="panel-heading"><div><h2>Workspace settings</h2><p>Manage the workspace identity and your active session.</p></div><span className="date-pill" style={{textTransform:"capitalize"}}>{organization.role}</span></div><form onSubmit={saveWorkspaceName} style={{display:"grid",gap:12,maxWidth:480,marginTop:18}}><label style={{display:"grid",gap:6}}>Workspace name<input value={workspaceName} onChange={e=>setWorkspaceName(e.target.value)} maxLength={80} required disabled={!["owner","admin"].includes(organization.role)} /></label><button type="submit" className="primary-button" disabled={loading || !["owner","admin"].includes(organization.role)}>Save workspace name</button></form><div style={{borderTop:"1px solid var(--line)",marginTop:22,paddingTop:18}}><p>Workspace ID: <code>{organization.id}</code></p><p>Signed in as {user.email}</p><p>Role: <strong style={{textTransform:"capitalize"}}>{organization.role}</strong></p><button className="secondary-button" onClick={signOut}><LogOut size={15}/> Sign out</button></div></section>}
         <footer className="page-footer"><span>© 2026 Nexus Intelligence</span><span><span className="footer-dot"/> Supabase connected</span></footer>
