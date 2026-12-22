@@ -54,6 +54,38 @@ export default function Dashboard() {
 
   const notify = (message: string) => setNotice(message);
 
+  function exportCsv() {
+    const columns: string[] = activeNav === "Customers"
+      ? ["Name", "Company", "Email", "Phone", "Status", "Notes", "Created"]
+      : activeNav === "Pipeline"
+        ? ["Deal", "Value", "Stage", "Probability"]
+        : ["Name", "Company", "Email", "Estimated value", "Status", "Created"];
+    const rows: (string | number | null)[][] = activeNav === "Customers"
+      ? filteredCustomers.map((item) => [item.name, item.company, item.email, item.phone, item.status, item.notes, item.created_at])
+      : activeNav === "Pipeline"
+        ? deals.map((item) => [item.title, item.value, item.stage, item.probability])
+        : filtered.map((item) => [item.name, item.company, item.email, item.estimated_value, item.status, item.created_at]);
+    if (!rows.length) {
+      notify("No records available to export.");
+      return;
+    }
+    const escapeCell = (value: string | number | null) => {
+      const raw = String(value ?? "");
+      return '"' + raw.replace(/"/g, '""') + '"';
+    };
+    const csv = [columns.map(escapeCell).join(","), ...rows.map((row) => row.map(escapeCell).join(","))].join("\\r\\n");
+    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `nexus-${activeNav.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    notify(`Exported ${rows.length} records.`);
+  }
+
   const loadWorkspace = useCallback(async (uid: string) => {
     setLoading(true);
     try {
@@ -306,7 +338,7 @@ export default function Dashboard() {
       <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" onClick={()=>setMobileNav(!mobileNav)} aria-label="Toggle navigation"><Menu size={19}/></button><span className="breadcrumb">{organization.name}</span><span className="crumb-slash">/</span><strong>{activeNav}</strong></div><div className="topbar-actions"><div className="search-box"><Search size={16}/><input aria-label="Search leads" placeholder={activeNav === "Customers" ? "Search customers…" : "Search leads…"} value={query} onChange={e=>setQuery(e.target.value)}/><kbd>⌘ K</kbd></div><button className="icon-button" aria-label="Help" onClick={()=>notify("Nexus support documentation is coming soon.")}><CircleHelp size={18}/></button><button className="icon-button notification" aria-label="Notifications" onClick={()=>notify("You're all caught up.")}><Bell size={18}/></button><div className="top-avatar">{(user.email??"U").slice(0,1).toUpperCase()}</div></div></header>
       <div className="content-wrap">
         <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot"/> LIVE WORKSPACE DATA</div><h1>{activeNav==="Overview"?"Sales overview":activeNav}</h1><p>Business performance based on your saved records.</p></div><div className="date-pill"><CalendarDays size={16}/>{new Date().toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})}</div></div>
-        <div className="toolbar"><div className="period-tabs"><button className="selected">All time</button><button onClick={()=>notify("Date-range analytics are being built.")}>30 days</button><button onClick={()=>notify("Custom date range is coming soon.")}>Custom</button></div><div className="toolbar-actions"><button className="secondary-button" onClick={()=>notify("Export will be available after analytics is complete.")}><Download size={15}/> Export</button><button className="primary-button" onClick={()=>setShowModal(true)}><Plus size={16}/> Add lead</button></div></div>
+        <div className="toolbar"><div className="period-tabs"><button className="selected">All time</button><button onClick={()=>notify("Date-range analytics are being built.")}>30 days</button><button onClick={()=>notify("Custom date range is coming soon.")}>Custom</button></div><div className="toolbar-actions"><button className="secondary-button" onClick={exportCsv}><Download size={15}/> Export</button><button className="primary-button" onClick={()=>setShowModal(true)}><Plus size={16}/> Add lead</button></div></div>
         <section className="metrics-grid">
           <article className="metric-card"><div className="metric-top"><span>Closed revenue</span><span className="metric-icon purple"><TrendingUp size={17}/></span></div><div className="metric-value">{money(revenue)}</div><div className="metric-foot"><span className="trend positive"><ArrowUpRight size={14}/>{wonDeals} won</span><span>from saved deals</span></div></article>
           <article className="metric-card"><div className="metric-top"><span>Active deals</span><span className="metric-icon blue"><BriefcaseBusiness size={17}/></span></div><div className="metric-value">{activeDeals}</div><div className="metric-foot"><span>{money(pipelineValue)}</span><span>open pipeline value</span></div></article>
