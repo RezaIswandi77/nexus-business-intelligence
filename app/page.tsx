@@ -383,7 +383,7 @@ export default function Dashboard() {
       if (data?.error) throw new Error(data.error);
       setInviteEmail("");
       await loadWorkspace(user!.id);
-      notify("Invitation email sent. The member will appear after the invitation is accepted.");
+      notify("Invitation email sent. The account is added with email confirmation pending.");
     } catch (error) {
       notify(friendlyError(error));
     } finally {
