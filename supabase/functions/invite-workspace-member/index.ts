@@ -23,7 +23,7 @@ Deno.serve(async (req: Request) => {
     const organizationId = String(body.organization_id ?? "");
     const email = String(body.email ?? "").trim().toLowerCase();
     const role = String(body.role ?? "sales");
-    if (!organizationId || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return Response.json({ error: "A valid email and workspace are required." }, { status: 400, headers: corsHeaders });
+    if (!organizationId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Response.json({ error: "A valid email and workspace are required." }, { status: 400, headers: corsHeaders });
     if (!["admin", "manager", "sales", "viewer"].includes(role)) return Response.json({ error: "Unsupported role." }, { status: 400, headers: corsHeaders });
     const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
     const { data: actorMembership, error: membershipError } = await admin.from("memberships").select("role").eq("organization_id", organizationId).eq("user_id", authData.user.id).maybeSingle();
