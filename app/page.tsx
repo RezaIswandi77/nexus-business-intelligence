@@ -84,15 +84,15 @@ export default function Dashboard() {
       if (dealResult.error) throw dealResult.error;
       if (customerResult.error) throw customerResult.error;
       if (memberResult.error) throw memberResult.error;
-      const memberships = (memberResult.data ?? []) as { user_id: string; role: string; created_at: string }[];
-      const memberIds = memberships.map((member) => member.user_id);
+      const workspaceMembers = (memberResult.data ?? []) as { user_id: string; role: string; created_at: string }[];
+      const memberIds = workspaceMembers.map((member) => member.user_id);
       let profiles: { id: string; full_name: string | null; avatar_url: string | null }[] = [];
       if (memberIds.length) {
         const { data: profileData, error: profileError } = await supabase.from("profiles").select("id,full_name,avatar_url").in("id", memberIds);
         if (profileError) throw profileError;
         profiles = profileData ?? [];
       }
-      setTeamMembers(memberships.map((member) => {
+      setTeamMembers(workspaceMembers.map((member) => {
         const profile = profiles.find((item) => item.id === member.user_id);
         return { id: member.user_id, full_name: profile?.full_name ?? null, avatar_url: profile?.avatar_url ?? null, role: member.role, joined_at: member.created_at, is_current_user: member.user_id === uid };
       }));
