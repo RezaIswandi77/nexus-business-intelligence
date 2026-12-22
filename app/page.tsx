@@ -14,6 +14,7 @@ type Lead = {
 };
 type Deal = { id: string; title: string; value: number | string; stage: string; probability: number };
 type Customer = { id: string; name: string; email: string | null; phone: string | null; company: string | null; status: "active" | "inactive" | "prospect"; notes: string | null; created_at: string };
+type TeamMember = { id: string; full_name: string | null; avatar_url: string | null; role: string; joined_at: string; is_current_user: boolean };
 type Membership = { organization_id: string; role: string; organizations: { id: string; name: string; slug: string } | null };
 type View = "Overview" | "Leads" | "Pipeline" | "Customers" | "Analytics" | "Team" | "Settings";
 const navItems: { label: View; icon: typeof LayoutDashboard }[] = [
@@ -38,6 +39,7 @@ export default function Dashboard() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [showCustomerModal, setShowCustomerModal] = useState(false);
   const [customerForm, setCustomerForm] = useState({ name: "", company: "", email: "", phone: "", status: "active" as Customer["status"], notes: "" });
   const [activeNav, setActiveNav] = useState<View>("Overview");
@@ -67,18 +69,33 @@ export default function Dashboard() {
         setLeads([]);
         setDeals([]);
         setCustomers([]);
+        setTeamMembers([]);
         return;
       }
       const org = { id: membership.organization_id, name: membership.organizations.name, role: membership.role };
       setOrganization(org);
-      const [leadResult, dealResult, customerResult] = await Promise.all([
+      const [leadResult, dealResult, customerResult, memberResult] = await Promise.all([
         supabase.from("leads").select("id,name,company,email,estimated_value,status,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
         supabase.from("deals").select("id,title,value,stage,probability").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
         supabase.from("customers").select("id,name,email,phone,company,status,notes,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(200),
+        supabase.from("memberships").select("user_id,role,created_at").eq("organization_id", org.id).order("created_at", { ascending: true }).limit(100),
       ]);
       if (leadResult.error) throw leadResult.error;
       if (dealResult.error) throw dealResult.error;
       if (customerResult.error) throw customerResult.error;
+      if (memberResult.error) throw memberResult.error;
+      const memberships = (memberResult.data ?? []) as { user_id: string; role: string; created_at: string }[];
+      const memberIds = memberships.map((member) => member.user_id);
+      let profiles: { id: string; full_name: string | null; avatar_url: string | null }[] = [];
+      if (memberIds.length) {
+        const { data: profileData, error: profileError } = await supabase.from("profiles").select("id,full_name,avatar_url").in("id", memberIds);
+        if (profileError) throw profileError;
+        profiles = profileData ?? [];
+      }
+      setTeamMembers(memberships.map((member) => {
+        const profile = profiles.find((item) => item.id === member.user_id);
+        return { id: member.user_id, full_name: profile?.full_name ?? null, avatar_url: profile?.avatar_url ?? null, role: member.role, joined_at: member.created_at, is_current_user: member.user_id === uid };
+      }));
       setLeads((leadResult.data ?? []) as Lead[]);
       setDeals((dealResult.data ?? []) as Deal[]);
       setCustomers((customerResult.data ?? []) as Customer[]);
@@ -103,7 +120,7 @@ export default function Dashboard() {
       const nextUser = session?.user ? { id: session.user.id, email: session.user.email ?? undefined } : null;
       setUser(nextUser);
       if (nextUser) void loadWorkspace(nextUser.id);
-      else { setOrganization(null); setLeads([]); setDeals([]); }
+      else { setOrganization(null); setLeads([]); setDeals([]); setCustomers([]); setTeamMembers([]); }
     });
     return () => { alive = false; subscription.unsubscribe(); };
   }, [supabase, loadWorkspace]);
@@ -307,7 +324,7 @@ export default function Dashboard() {
         {activeNav==="Pipeline"&&<section className="panel leads-panel"><div className="panel-heading"><div><h2>Sales pipeline</h2><p>Deals stored in your organization.</p></div></div><div className="stage-list" style={{padding:"20px 0"}}>{deals.map(d=><div className="stage-row" key={d.id}><span className="stage-dot stage-purple"/><span>{d.title}</span><strong>{money(Number(d.value))}</strong><small>{d.probability}%</small><select className="inline-status" value={d.stage} onChange={e=>void updateDealStage(d.id,e.target.value)}>{["qualification","proposal","negotiation","won","lost"].map(stage=><option key={stage} value={stage}>{stage}</option>)}</select></div>)}{!deals.length&&<div className="empty-state">No deals yet. Create your first deal to build the pipeline.</div>}</div></section>}
         {activeNav==="Customers"&&<section className="panel leads-panel"><div className="panel-heading leads-heading"><div><h2>Customer directory</h2><p>Manage customer relationships in this workspace.</p></div><button className="primary-button" onClick={()=>setShowCustomerModal(true)}><Plus size={15}/> Add customer</button></div><div className="table-scroll"><table><thead><tr><th>CUSTOMER</th><th>COMPANY</th><th>CONTACT</th><th>STATUS</th><th>ADDED</th></tr></thead><tbody>{filteredCustomers.map(customer=><tr key={customer.id}><td><div className="lead-person"><span className="lead-avatar lavender">{customer.name.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase()}</span><span><strong>{customer.name}</strong><small>{customer.notes || "Customer record"}</small></span></div></td><td>{customer.company || "—"}</td><td><span>{customer.email || "—"}</span><small style={{display:"block"}}>{customer.phone || ""}</small></td><td><select aria-label={`Status for ${customer.name}`} value={customer.status} onChange={e=>updateCustomerStatus(customer.id,e.target.value as Customer["status"])}><option value="active">Active</option><option value="prospect">Prospect</option><option value="inactive">Inactive</option></select></td><td>{new Date(customer.created_at).toLocaleDateString()}</td></tr>)}</tbody></table>{customers.length===0&&<div className="empty-state">No customers yet. Add your first customer to start building the directory.</div>}{customers.length>0&&filteredCustomers.length===0&&<div className="empty-state">No customers match your search.</div>}</div><div className="table-footer"><span><strong>{filteredCustomers.length}</strong> of {customers.length} customers</span><span className="demo-note"><Zap size={13}/> Live database</span></div></section>}
         {activeNav==="Analytics"&&<><section className="metrics-grid"><article className="metric-card"><span>Total leads</span><strong>{leads.length}</strong><small>All recorded opportunities</small></article><article className="metric-card"><span>Qualified leads</span><strong>{qualifiedLeads}</strong><small>{leads.length?Math.round(qualifiedLeads/leads.length*100):0}% of all leads</small></article><article className="metric-card"><span>Won deals</span><strong>{wonDeals}</strong><small>{lostDeals} lost deals</small></article><article className="metric-card"><span>Won revenue</span><strong>{money(revenue)}</strong><small>Closed-won value</small></article></section><section className="panel"><div className="panel-heading"><div><h2>Pipeline breakdown</h2><p>Current distribution based on saved deals.</p></div></div><div style={{display:"grid",gap:18,padding:"8px 0"}}>{stageCounts.map(item=><div key={item.stage} style={{display:"grid",gap:7}}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong style={{textTransform:"capitalize"}}>{item.stage}</strong><span>{item.count} deals · {money(item.value)}</span></div><div style={{height:9,background:"var(--surface-muted, #edf0f5)",borderRadius:20,overflow:"hidden"}}><div style={{height:"100%",width:`${deals.length?item.count/deals.length*100:0}%`,background:"var(--accent, #7665e8)",borderRadius:20}}/></div></div>)}</div><div className="table-footer"><span>Conversion rate: <strong>{conversion}%</strong></span><span>Active pipeline: <strong>{money(pipelineValue)}</strong></span></div></section></>}
-        {activeNav==="Team"&&<section className="panel"><h2>Workspace team</h2><p>Your current role: <strong>{organization.role}</strong>. Team invitations and role management are planned after core data workflows.</p></section>}
+        {activeNav==="Team"&&<section className="panel"><div className="panel-heading"><div><h2>Workspace team</h2><p>People who currently have access to this workspace.</p></div><span className="date-pill">{teamMembers.length} members</span></div><div className="table-scroll"><table><thead><tr><th>MEMBER</th><th>ROLE</th><th>JOINED</th><th>ACCESS</th></tr></thead><tbody>{teamMembers.map(member=><tr key={member.id}><td><div className="lead-person"><span className="lead-avatar lavender">{(member.full_name||"M").split(" ").map(part=>part[0]).slice(0,2).join("").toUpperCase()}</span><span><strong>{member.full_name||"Unnamed member"}{member.is_current_user?" (You)":""}</strong><small>{member.id.slice(0,8)}…</small></span></div></td><td><span style={{textTransform:"capitalize"}}>{member.role}</span></td><td>{new Date(member.joined_at).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})}</td><td><span className="status-pill active">Workspace member</span></td></tr>)}</tbody></table>{teamMembers.length===0&&<div className="empty-state">No workspace members were found.</div>}</div><div className="table-footer"><span>Member details are read from Supabase.</span><span className="demo-note"><Zap size={13}/> Live database</span></div></section>}
         {activeNav==="Settings"&&<section className="panel"><h2>Workspace settings</h2><p><strong>{organization.name}</strong></p><p>Workspace ID: <code>{organization.id}</code></p><p>Signed in as {user.email}</p><button className="secondary-button" onClick={signOut}><LogOut size={15}/> Sign out</button></section>}
         <footer className="page-footer"><span>© 2026 Nexus Intelligence</span><span><span className="footer-dot"/> Supabase connected</span></footer>
       </div>
