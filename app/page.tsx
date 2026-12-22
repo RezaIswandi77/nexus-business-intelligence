@@ -26,6 +26,7 @@ const navItems: { label: View; icon: typeof LayoutDashboard }[] = [
   { label: "Analytics", icon: Target }, { label: "Tasks", icon: CalendarDays },
 ];
 const money = (n: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
+const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 const friendlyError = (e: unknown) => e instanceof Error ? e.message : "Something went wrong. Please try again.";
 
 export default function Dashboard() {
@@ -124,8 +125,8 @@ export default function Dashboard() {
       setOrganization(org);
       setWorkspaceName(org.name);
       const today = new Date();
-      const monthStart = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10);
-      const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().slice(0, 10);
+      const monthStart = dateKey(new Date(today.getFullYear(), today.getMonth(), 1));
+      const monthEnd = dateKey(new Date(today.getFullYear(), today.getMonth() + 1, 0));
       const [leadResult, dealResult, customerResult, memberResult, auditResult, activityResult, targetResult] = await Promise.all([
         supabase.from("leads").select("id,name,company,email,estimated_value,status,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
         supabase.from("deals").select("id,title,value,stage,probability").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
@@ -347,8 +348,8 @@ export default function Dashboard() {
     const amount = Number(targetAmount);
     if (!Number.isFinite(amount) || amount <= 0) { notify("Enter a target amount greater than zero."); return; }
     const now = new Date();
-    const periodStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
-    const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
+    const periodStart = dateKey(new Date(now.getFullYear(), now.getMonth(), 1));
+    const periodEnd = dateKey(new Date(now.getFullYear(), now.getMonth() + 1, 0));
     setLoading(true);
     try {
       const payload = { organization_id: organization.id, user_id: null, period_start: periodStart, period_end: periodEnd, target_amount: amount };
