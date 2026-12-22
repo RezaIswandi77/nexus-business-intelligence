@@ -71,14 +71,17 @@ export default function Dashboard() {
       }
       const org = { id: membership.organization_id, name: membership.organizations.name, role: membership.role };
       setOrganization(org);
-      const [leadResult, dealResult] = await Promise.all([
+      const [leadResult, dealResult, customerResult] = await Promise.all([
         supabase.from("leads").select("id,name,company,email,estimated_value,status,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
         supabase.from("deals").select("id,title,value,stage,probability").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
+        supabase.from("customers").select("id,name,email,phone,company,status,notes,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(200),
       ]);
       if (leadResult.error) throw leadResult.error;
       if (dealResult.error) throw dealResult.error;
+      if (customerResult.error) throw customerResult.error;
       setLeads((leadResult.data ?? []) as Lead[]);
       setDeals((dealResult.data ?? []) as Deal[]);
+      setCustomers((customerResult.data ?? []) as Customer[]);
     } catch (error) {
       notify(friendlyError(error));
     } finally {
@@ -159,6 +162,30 @@ export default function Dashboard() {
       setShowModal(false);
       await loadWorkspace(user.id);
       notify("Lead saved to Supabase.");
+    } catch (error) { notify(friendlyError(error)); }
+    finally { setLoading(false); }
+  }
+
+  async function addCustomer(event: FormEvent) {
+    event.preventDefault();
+    if (!organization || !user) return;
+    setLoading(true);
+    try {
+      const { error } = await supabase.from("customers").insert({
+        organization_id: organization.id,
+        name: customerForm.name.trim(),
+        company: customerForm.company.trim() || null,
+        email: customerForm.email.trim() || null,
+        phone: customerForm.phone.trim() || null,
+        status: customerForm.status,
+        notes: customerForm.notes.trim() || null,
+        created_by: user.id,
+      });
+      if (error) throw error;
+      setCustomerForm({ name: "", company: "", email: "", phone: "", status: "active", notes: "" });
+      setShowCustomerModal(false);
+      await loadWorkspace(user.id);
+      notify("Customer saved to Supabase.");
     } catch (error) { notify(friendlyError(error)); }
     finally { setLoading(false); }
   }
