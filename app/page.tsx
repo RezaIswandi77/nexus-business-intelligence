@@ -372,7 +372,7 @@ export default function Dashboard() {
     event.preventDefault();
     if (!organization || !["owner", "admin"].includes(organization.role)) return;
     const normalizedEmail = inviteEmail.trim().toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       notify("Enter a valid email address.");
       return;
     }
