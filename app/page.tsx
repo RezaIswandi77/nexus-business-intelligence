@@ -13,6 +13,7 @@ type Lead = {
   estimated_value: number | string; status: string; created_at: string;
 };
 type Deal = { id: string; title: string; value: number | string; stage: string; probability: number };
+type Customer = { id: string; name: string; email: string | null; phone: string | null; company: string | null; status: "active" | "inactive" | "prospect"; notes: string | null; created_at: string };
 type Membership = { organization_id: string; role: string; organizations: { id: string; name: string; slug: string } | null };
 type View = "Overview" | "Leads" | "Pipeline" | "Customers" | "Analytics" | "Team" | "Settings";
 const navItems: { label: View; icon: typeof LayoutDashboard }[] = [
@@ -36,6 +37,9 @@ export default function Dashboard() {
   const [organization, setOrganization] = useState<{ id: string; name: string; role: string } | null>(null);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [showCustomerModal, setShowCustomerModal] = useState(false);
+  const [customerForm, setCustomerForm] = useState({ name: "", company: "", email: "", phone: "", status: "active" as Customer["status"], notes: "" });
   const [activeNav, setActiveNav] = useState<View>("Overview");
   const [query, setQuery] = useState("");
   const [stageFilter, setStageFilter] = useState("all");
@@ -62,6 +66,7 @@ export default function Dashboard() {
         setOrganization(null);
         setLeads([]);
         setDeals([]);
+        setCustomers([]);
         return;
       }
       const org = { id: membership.organization_id, name: membership.organizations.name, role: membership.role };
