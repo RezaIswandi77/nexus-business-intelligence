@@ -14,7 +14,8 @@ type Lead = {
 };
 type Deal = { id: string; title: string; value: number | string; stage: string; probability: number };
 type Customer = { id: string; name: string; email: string | null; phone: string | null; company: string | null; status: "active" | "inactive" | "prospect"; notes: string | null; created_at: string };
-type TeamMember = { id: string; full_name: string | null; avatar_url: string | null; role: string; joined_at: string; is_current_user: boolean };\ntype AuditLog = { id: number; action: string; entity_type: string; entity_id: string | null; created_at: string };
+type TeamMember = { id: string; full_name: string | null; avatar_url: string | null; role: string; joined_at: string; is_current_user: boolean };
+type AuditLog = { id: number; action: string; entity_type: string; entity_id: string | null; created_at: string };
 type Membership = { organization_id: string; role: string; organizations: { id: string; name: string; slug: string } | null };
 type View = "Overview" | "Leads" | "Pipeline" | "Customers" | "Analytics" | "Team" | "Activity" | "Settings";
 const navItems: { label: View; icon: typeof LayoutDashboard }[] = [
@@ -39,7 +40,8 @@ export default function Dashboard() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
-  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);\n  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [showCustomerModal, setShowCustomerModal] = useState(false);
   const [customerForm, setCustomerForm] = useState({ name: "", company: "", email: "", phone: "", status: "active" as Customer["status"], notes: "" });
   const [activeNav, setActiveNav] = useState<View>("Overview");
@@ -101,7 +103,8 @@ export default function Dashboard() {
         setLeads([]);
         setDeals([]);
         setCustomers([]);
-        setTeamMembers([]);\n        setAuditLogs([]);
+        setTeamMembers([]);
+        setAuditLogs([]);
         return;
       }
       const org = { id: membership.organization_id, name: membership.organizations.name, role: membership.role };
@@ -110,7 +113,8 @@ export default function Dashboard() {
         supabase.from("leads").select("id,name,company,email,estimated_value,status,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
         supabase.from("deals").select("id,title,value,stage,probability").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
         supabase.from("customers").select("id,name,email,phone,company,status,notes,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(200),
-        supabase.from("memberships").select("user_id,role,created_at").eq("organization_id", org.id).order("created_at", { ascending: true }).limit(100),\n        supabase.from("audit_logs").select("id,action,entity_type,entity_id,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
+        supabase.from("memberships").select("user_id,role,created_at").eq("organization_id", org.id).order("created_at", { ascending: true }).limit(100),
+        supabase.from("audit_logs").select("id,action,entity_type,entity_id,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
       ]);
       if (leadResult.error) throw leadResult.error;
       if (dealResult.error) throw dealResult.error;
@@ -130,7 +134,8 @@ export default function Dashboard() {
       }));
       setLeads((leadResult.data ?? []) as Lead[]);
       setDeals((dealResult.data ?? []) as Deal[]);
-      setCustomers((customerResult.data ?? []) as Customer[]);\n      setAuditLogs((auditResult.data ?? []) as AuditLog[]);
+      setCustomers((customerResult.data ?? []) as Customer[]);
+      setAuditLogs((auditResult.data ?? []) as AuditLog[]);
     } catch (error) {
       notify(friendlyError(error));
     } finally {
@@ -328,7 +333,8 @@ export default function Dashboard() {
         {navItems.map(({label,icon:Icon})=><button key={label} className={activeNav===label?"nav-item active":"nav-item"} onClick={()=>{setActiveNav(label);setMobileNav(false);}}><Icon size={18}/><span>{label}</span>{label==="Leads"&&<em>{leads.length}</em>}</button>)}
       </nav>
       <div className="nav-label team-label">MANAGE</div><nav className="main-nav">
-        <button className={activeNav==="Team"?"nav-item active":"nav-item"} onClick={()=>setActiveNav("Team")}><Users size={18}/><span>Team members</span></button>\n        <button className={activeNav==="Activity"?"nav-item active":"nav-item"} onClick={()=>setActiveNav("Activity")}><Activity size={18}/><span>Activity log</span></button>
+        <button className={activeNav==="Team"?"nav-item active":"nav-item"} onClick={()=>setActiveNav("Team")}><Users size={18}/><span>Team members</span></button>
+        <button className={activeNav==="Activity"?"nav-item active":"nav-item"} onClick={()=>setActiveNav("Activity")}><Activity size={18}/><span>Activity log</span></button>
         <button className={activeNav==="Settings"?"nav-item active":"nav-item"} onClick={()=>setActiveNav("Settings")}><Settings2 size={18}/><span>Settings</span></button>
       </nav>
       <div className="sidebar-bottom"><div className="upgrade-card"><div className="upgrade-icon"><Sparkles size={16}/></div><strong>Make better decisions</strong><p>Turn your customer data into a repeatable growth system.</p><button onClick={()=>notify("Advanced reporting is on the roadmap.")}>Explore insights <ArrowUpRight size={14}/></button></div><div className="profile-row"><div className="profile-avatar">{(user.email??"U").slice(0,1).toUpperCase()}</div><div><strong>{user.email}</strong><small>{organization.role}</small></div><button className="more-button" onClick={signOut} aria-label="Sign out"><LogOut size={17}/></button></div></div>
