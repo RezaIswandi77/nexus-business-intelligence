@@ -8,6 +8,8 @@ A multi-tenant sales operations dashboard built with Next.js 15, React 19, TypeS
 - Cookie-based session refresh using `@supabase/ssr` and Next.js middleware.
 - Workspace creation and automatic owner membership.
 - Organization-scoped lead listing, creation, search, filtering, and status updates.
+- Persistent deal creation, pipeline listing, stage changes, and probability updates.
+- Database audit events for lead, deal, and customer changes.
 - Pipeline and conversion summaries calculated from persisted database records.
 - Row Level Security on all application tables.
 - Security helper functions moved into a non-exposed `private` schema.
@@ -45,10 +47,10 @@ The Supabase project has organization, profile, membership, customer, lead, deal
 - [x] Auth and workspace onboarding
 - [x] Persistent lead CRUD (create, read, update status)
 - [x] Organization-scoped RLS policies and security helper isolation
-- [ ] Deal creation and editing
+- [x] Deal creation and pipeline stage updates
 - [ ] Customer management
 - [ ] Team invitations and role administration
-- [ ] Audit event capture and reporting
+- [x] Database audit event capture (admin reporting UI pending)
 - [ ] Automated tests and production hardening
 
 ## Production status
