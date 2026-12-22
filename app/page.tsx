@@ -1,98 +1,247 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BriefcaseBusiness, CalendarDays,
-  ChevronDown, CircleHelp, Command, Download, Filter, LayoutDashboard, LifeBuoy,
-  Menu, MoreHorizontal, Plus, Search, Settings2, Sparkles, Target, TrendingUp,
-  Users, X, Zap
+  ChevronDown, CircleHelp, Download, Filter, LayoutDashboard, LogOut, Menu,
+  MoreHorizontal, Plus, Search, Settings2, Sparkles, Target, TrendingUp, Users, X, Zap
 } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
-type Lead = { id: number; name: string; company: string; email: string; value: number; stage: string; owner: string; initials: string; color: string };
-
-const initialLeads: Lead[] = [
-  { id: 1, name: "Olivia Rhye", company: "Layers", email: "olivia@layers.com", value: 12500, stage: "Negotiation", owner: "JR", initials: "OR", color: "lavender" },
-  { id: 2, name: "Phoenix Baker", company: "Catalog", email: "phoenix@catalog.com", value: 8400, stage: "Qualified", owner: "AM", initials: "PB", color: "peach" },
-  { id: 3, name: "Lana Steiner", company: "Circooles", email: "lana@circooles.com", value: 6200, stage: "Proposal", owner: "JR", initials: "LS", color: "mint" },
-  { id: 4, name: "Demi Wilkinson", company: "Command+R", email: "demi@commandr.com", value: 4800, stage: "New", owner: "SK", initials: "DW", color: "blue" },
-  { id: 5, name: "Candice Wu", company: "Sisyphus", email: "candice@sisyphus.com", value: 3900, stage: "Qualified", owner: "AM", initials: "CW", color: "rose" },
+type Lead = {
+  id: string; name: string; company: string | null; email: string | null;
+  estimated_value: number | string; status: string; created_at: string;
+};
+type Deal = { id: string; title: string; value: number | string; stage: string; probability: number };
+type Membership = { organization_id: string; role: string; organizations: { id: string; name: string; slug: string } | null };
+type View = "Overview" | "Leads" | "Pipeline" | "Customers" | "Analytics" | "Team" | "Settings";
+const navItems: { label: View; icon: typeof LayoutDashboard }[] = [
+  { label: "Overview", icon: LayoutDashboard }, { label: "Leads", icon: Users },
+  { label: "Pipeline", icon: TrendingUp }, { label: "Customers", icon: BriefcaseBusiness },
+  { label: "Analytics", icon: Target },
 ];
-
-const money = (value: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value);
-const stages = ["New", "Qualified", "Proposal", "Negotiation", "Won"];
+const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+const friendlyError = (e: unknown) => e instanceof Error ? e.message : "Something went wrong. Please try again.";
 
 export default function Dashboard() {
-  const [leads, setLeads] = useState(initialLeads);
-  const [activeNav, setActiveNav] = useState("Overview");
+  const supabase = useMemo(() => createClient(), []);
+  const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [orgName, setOrgName] = useState("");
+  const [organization, setOrganization] = useState<{ id: string; name: string; role: string } | null>(null);
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [deals, setDeals] = useState<Deal[]>([]);
+  const [activeNav, setActiveNav] = useState<View>("Overview");
   const [query, setQuery] = useState("");
-  const [stageFilter, setStageFilter] = useState("All stages");
+  const [stageFilter, setStageFilter] = useState("all");
   const [showModal, setShowModal] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const [notice, setNotice] = useState("");
-  const [form, setForm] = useState({ name: "", company: "", email: "", value: "" });
+  const [leadForm, setLeadForm] = useState({ name: "", company: "", email: "", value: "0" });
 
-  const filtered = useMemo(() => leads.filter((lead) => {
-    const matchesQuery = [lead.name, lead.company, lead.email].some((v) => v.toLowerCase().includes(query.toLowerCase()));
-    return matchesQuery && (stageFilter === "All stages" || lead.stage === stageFilter);
-  }), [leads, query, stageFilter]);
+  const notify = (message: string) => setNotice(message);
 
-  function addLead(event: React.FormEvent<HTMLFormElement>) {
+  const loadWorkspace = useCallback(async (uid: string) => {
+    setLoading(true);
+    try {
+      const { data: memberships, error: membershipError } = await supabase
+        .from("memberships")
+        .select("organization_id, role, organizations(id, name, slug)")
+        .eq("user_id", uid)
+        .limit(1);
+      if (membershipError) throw membershipError;
+      const membership = (memberships as unknown as Membership[] | null)?.[0];
+      if (!membership?.organizations) {
+        setOrganization(null);
+        setLeads([]);
+        setDeals([]);
+        return;
+      }
+      const org = { id: membership.organization_id, name: membership.organizations.name, role: membership.role };
+      setOrganization(org);
+      const [leadResult, dealResult] = await Promise.all([
+        supabase.from("leads").select("id,name,company,email,estimated_value,status,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
+        supabase.from("deals").select("id,title,value,stage,probability").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
+      ]);
+      if (leadResult.error) throw leadResult.error;
+      if (dealResult.error) throw dealResult.error;
+      setLeads((leadResult.data ?? []) as Lead[]);
+      setDeals((dealResult.data ?? []) as Deal[]);
+    } catch (error) {
+      notify(friendlyError(error));
+    } finally {
+      setLoading(false);
+    }
+  }, [supabase]);
+
+  useEffect(() => {
+    let alive = true;
+    supabase.auth.getUser().then(({ data, error }) => {
+      if (!alive) return;
+      if (error) notify(error.message);
+      setUser(data.user ? { id: data.user.id, email: data.user.email ?? undefined } : null);
+      setAuthLoading(false);
+      if (data.user) void loadWorkspace(data.user.id);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!alive) return;
+      const nextUser = session?.user ? { id: session.user.id, email: session.user.email ?? undefined } : null;
+      setUser(nextUser);
+      if (nextUser) void loadWorkspace(nextUser.id);
+      else { setOrganization(null); setLeads([]); setDeals([]); }
+    });
+    return () => { alive = false; subscription.unsubscribe(); };
+  }, [supabase, loadWorkspace]);
+
+  async function authenticate(event: FormEvent) {
     event.preventDefault();
-    const name = form.name.trim();
-    const company = form.company.trim();
-    if (!name || !company) return;
-    setLeads((current) => [{ id: Date.now(), name, company, email: form.email.trim(), value: Number(form.value) || 0, stage: "New", owner: "You", initials: name.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase(), color: "blue" }, ...current]);
-    setForm({ name: "", company: "", email: "", value: "" });
-    setShowModal(false);
-    setNotice("Lead added to your demo workspace.");
-    window.setTimeout(() => setNotice(""), 3500);
+    setLoading(true);
+    try {
+      if (mode === "signup") {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(), password,
+          options: { data: { full_name: fullName.trim() } },
+        });
+        if (error) throw error;
+        if (!data.session) notify("Account created. Check your email to confirm the address, then sign in.");
+        else notify("Account created successfully.");
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) throw error;
+      }
+    } catch (error) { notify(friendlyError(error)); }
+    finally { setLoading(false); }
   }
 
-  return (
-    <main className="app-shell">
-      <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
-        <div className="brand"><div className="brand-mark"><Activity size={19} /></div><span>nexus</span><span className="brand-tag">BETA</span></div>
-        <div className="workspace-switch"><div className="workspace-avatar">N</div><div><strong>Nexus Studio</strong><small>Free workspace</small></div><ChevronDown size={15} /></div>
-        <div className="nav-label">WORKSPACE</div>
-        <nav className="main-nav">
-          {[["Overview", LayoutDashboard], ["Leads", Users], ["Pipeline", TrendingUp], ["Customers", BriefcaseBusiness], ["Analytics", Target]].map(([label, Icon]) => {
-            const ItemIcon = Icon as typeof LayoutDashboard;
-            return <button key={label as string} className={activeNav === label ? "nav-item active" : "nav-item"} onClick={() => { setActiveNav(label as string); setMobileNav(false); }}><ItemIcon size={18} /><span>{label as string}</span>{label === "Leads" && <em>{leads.length}</em>}</button>;
-          })}
-        </nav>
-        <div className="nav-label team-label">MANAGE</div>
-        <nav className="main-nav">
-          <button className="nav-item" onClick={() => setNotice("Team management is on the roadmap.")}><Users size={18} /><span>Team members</span></button>
-          <button className="nav-item" onClick={() => setNotice("Workspace settings are on the roadmap.")}><Settings2 size={18} /><span>Settings</span></button>
-        </nav>
-        <div className="sidebar-bottom"><div className="upgrade-card"><div className="upgrade-icon"><Sparkles size={16} /></div><strong>Make better decisions</strong><p>Unlock deeper insights as your team grows.</p><button onClick={() => setNotice("You're viewing the product demo.")}>Explore plans <ArrowUpRight size={14} /></button></div><div className="profile-row"><div className="profile-avatar">R</div><div><strong>Reza Iswandi</strong><small>Workspace owner</small></div><MoreHorizontal size={18} /></div></div>
-      </aside>
+  async function createWorkspace(event: FormEvent) {
+    event.preventDefault();
+    if (!user) return;
+    setLoading(true);
+    try {
+      const name = orgName.trim();
+      const slug = name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") + "-" + user.id.slice(0, 6);
+      const { error } = await supabase.from("organizations").insert({ name, slug, created_by: user.id });
+      if (error) throw error;
+      await loadWorkspace(user.id);
+      notify("Workspace created.");
+    } catch (error) { notify(friendlyError(error)); }
+    finally { setLoading(false); }
+  }
 
-      {mobileNav && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setMobileNav(false)} />}
-      <section className="main-panel">
-        <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" onClick={() => setMobileNav(!mobileNav)} aria-label="Toggle navigation"><Menu size={19} /></button><span className="breadcrumb">Workspace</span><span className="crumb-slash">/</span><strong>{activeNav}</strong></div><div className="topbar-actions"><div className="search-box"><Search size={16} /><input aria-label="Search leads" placeholder="Search anything..." value={query} onChange={(e) => setQuery(e.target.value)} /><kbd>⌘ K</kbd></div><button className="icon-button" aria-label="Help" onClick={() => setNotice("Help center is coming soon.")}><CircleHelp size={18} /></button><button className="icon-button notification" aria-label="Notifications" onClick={() => setNotice("You're all caught up.")}><Bell size={18} /><i /></button><div className="top-avatar">R</div></div></header>
+  async function addLead(event: FormEvent) {
+    event.preventDefault();
+    if (!organization || !user) return;
+    setLoading(true);
+    try {
+      const { error } = await supabase.from("leads").insert({
+        organization_id: organization.id, name: leadForm.name.trim(),
+        company: leadForm.company.trim() || null, email: leadForm.email.trim() || null,
+        estimated_value: Math.max(0, Number(leadForm.value) || 0),
+        status: "new", created_by: user.id,
+      });
+      if (error) throw error;
+      setLeadForm({ name: "", company: "", email: "", value: "0" });
+      setShowModal(false);
+      await loadWorkspace(user.id);
+      notify("Lead saved to Supabase.");
+    } catch (error) { notify(friendlyError(error)); }
+    finally { setLoading(false); }
+  }
 
-        <div className="content-wrap">
-          <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot" /> YOUR BUSINESS AT A GLANCE</div><h1>{activeNav === "Overview" ? "Good morning, Reza" : activeNav}</h1><p>Here’s what’s happening with your sales today.</p></div><div className="date-pill"><CalendarDays size={16} /> Dec 22, 2026 <ChevronDown size={14} /></div></div>
-          <div className="toolbar"><div className="period-tabs"><button className="selected">7 days</button><button onClick={() => setNotice("30-day reporting will be available with analytics.")}>30 days</button><button onClick={() => setNotice("Custom date range is coming soon.")}>Custom</button></div><div className="toolbar-actions"><button className="secondary-button" onClick={() => setNotice("Your demo report is ready to export once data is connected.")}><Download size={15} /> Export</button><button className="primary-button" onClick={() => setShowModal(true)}><Plus size={16} /> Add lead</button></div></div>
+  async function updateLeadStatus(id: string, status: string) {
+    if (!user) return;
+    const { error } = await supabase.from("leads").update({ status }).eq("id", id).eq("organization_id", organization?.id);
+    if (error) notify(error.message);
+    else { await loadWorkspace(user.id); notify("Lead status updated."); }
+  }
 
-          <section className="metrics-grid">
-            <article className="metric-card"><div className="metric-top"><span>Total revenue</span><span className="metric-icon purple"><TrendingUp size={17} /></span></div><div className="metric-value">$48,290</div><div className="metric-foot"><span className="trend positive"><ArrowUpRight size={14} /> 12.8%</span><span>vs. last period</span></div><div className="sparkline purple-line"><span /><span /><span /><span /><span /><span /><span /><span /><span /><span /><span /></div></article>
-            <article className="metric-card"><div className="metric-top"><span>Active deals</span><span className="metric-icon blue"><BriefcaseBusiness size={17} /></span></div><div className="metric-value">24</div><div className="metric-foot"><span className="trend positive"><ArrowUpRight size={14} /> 8.2%</span><span>vs. last period</span></div><div className="sparkline blue-line"><span /><span /><span /><span /><span /><span /><span /><span /><span /><span /><span /></div></article>
-            <article className="metric-card"><div className="metric-top"><span>New leads</span><span className="metric-icon orange"><Users size={17} /></span></div><div className="metric-value">{leads.length + 18}</div><div className="metric-foot"><span className="trend positive"><ArrowUpRight size={14} /> 18.4%</span><span>vs. last period</span></div><div className="sparkline orange-line"><span /><span /><span /><span /><span /><span /><span /><span /><span /><span /><span /></div></article>
-            <article className="metric-card"><div className="metric-top"><span>Conversion rate</span><span className="metric-icon green"><Target size={17} /></span></div><div className="metric-value">24.8%</div><div className="metric-foot"><span className="trend negative"><ArrowDownRight size={14} /> 2.1%</span><span>vs. last period</span></div><div className="sparkline green-line"><span /><span /><span /><span /><span /><span /><span /><span /><span /><span /><span /></div></article>
-          </section>
+  async function signOut() {
+    const { error } = await supabase.auth.signOut();
+    if (error) notify(error.message);
+  }
 
-          <section className="dashboard-grid"><article className="panel revenue-panel"><div className="panel-heading"><div><h2>Revenue overview</h2><p>Track your revenue performance over time.</p></div><button className="select-button" onClick={() => setNotice("Showing the last 7 days.")}>Weekly <ChevronDown size={14} /></button></div><div className="revenue-summary"><strong>$48,290.00</strong><span className="trend positive"><ArrowUpRight size={14} /> 12.8%</span><small>Compared to $42,840 last period</small></div><div className="chart-wrap"><div className="chart-y"><span>$15k</span><span>$10k</span><span>$5k</span><span>$0</span></div><div className="chart-area"><div className="chart-gridlines"><i /><i /><i /><i /></div><svg viewBox="0 0 620 190" preserveAspectRatio="none" role="img" aria-label="Revenue trend chart"><defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#7667e8" stopOpacity=".22" /><stop offset="100%" stopColor="#7667e8" stopOpacity="0" /></linearGradient></defs><path d="M0 150 C35 140 45 115 85 125 S135 140 170 102 S225 120 255 92 S300 105 340 75 S390 94 425 62 S480 82 510 48 S565 65 620 20 L620 190 L0 190Z" fill="url(#fill)" /><path d="M0 150 C35 140 45 115 85 125 S135 140 170 102 S225 120 255 92 S300 105 340 75 S390 94 425 62 S480 82 510 48 S565 65 620 20" fill="none" stroke="#7968e9" strokeWidth="3" vectorEffect="non-scaling-stroke" strokeLinecap="round" /></svg><div className="chart-x"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div></div></div></article>
-            <article className="panel pipeline-panel"><div className="panel-heading"><div><h2>Deals by stage</h2><p>Current pipeline distribution.</p></div><button className="more-button" aria-label="More pipeline options" onClick={() => setNotice("Pipeline report options are coming soon.")}><MoreHorizontal size={19} /></button></div><div className="pipeline-total"><strong>$126,400</strong><span>total pipeline value</span></div><div className="pipeline-bar"><i /><i /><i /><i /><i /></div><div className="stage-list">{[["Negotiation","$42,800","34%","stage-purple"],["Proposal","$31,600","25%","stage-blue"],["Qualified","$27,000","21%","stage-green"],["New","$25,000","20%","stage-orange"]].map(([name,value,percent,cls]) => <div className="stage-row" key={name}><span className={`stage-dot ${cls}`} /> <span>{name}</span><strong>{value}</strong><small>{percent}</small></div>)}</div></article></section>
+  const filtered = leads.filter((lead) => {
+    const matches = [lead.name, lead.company ?? "", lead.email ?? ""].some((v) => v.toLowerCase().includes(query.toLowerCase()));
+    return matches && (stageFilter === "all" || lead.status === stageFilter);
+  });
+  const revenue = deals.filter((d) => d.stage === "won").reduce((sum, d) => sum + Number(d.value), 0);
+  const pipelineValue = deals.filter((d) => !["won", "lost"].includes(d.stage)).reduce((sum, d) => sum + Number(d.value), 0);
+  const activeDeals = deals.filter((d) => !["won", "lost"].includes(d.stage)).length;
+  const wonDeals = deals.filter((d) => d.stage === "won").length;
+  const conversion = leads.length ? Math.round((leads.filter((l) => l.status === "converted").length / leads.length) * 1000) / 10 : 0;
 
-          <section className="panel leads-panel"><div className="panel-heading leads-heading"><div><h2>Recent leads</h2><p>Keep track of your newest opportunities.</p></div><button className="text-button" onClick={() => setActiveNav("Leads")}>View all leads <ArrowUpRight size={14} /></button></div><div className="table-toolbar"><div className="table-search"><Search size={15} /><input placeholder="Search leads..." value={query} onChange={(e) => setQuery(e.target.value)} /></div><label className="filter-select"><Filter size={14} /><select value={stageFilter} onChange={(e) => setStageFilter(e.target.value)}><option>All stages</option>{stages.map((stage) => <option key={stage}>{stage}</option>)}</select></label></div><div className="table-scroll"><table><thead><tr><th>LEAD</th><th>COMPANY</th><th>VALUE</th><th>STAGE</th><th>OWNER</th><th /></tr></thead><tbody>{filtered.map((lead) => <tr key={lead.id}><td><div className="lead-person"><span className={`lead-avatar ${lead.color}`}>{lead.initials}</span><span><strong>{lead.name}</strong><small>{lead.email}</small></span></div></td><td>{lead.company}</td><td className="value-cell">{money(lead.value)}</td><td><span className={`status status-${lead.stage.toLowerCase()}`}>{lead.stage}</span></td><td><span className="owner-avatar">{lead.owner}</span></td><td><button className="more-button" aria-label={`More options for ${lead.name}`} onClick={() => setNotice(`Lead: ${lead.name} · ${lead.company}`)}><MoreHorizontal size={18} /></button></td></tr>)}</tbody></table>{filtered.length === 0 && <div className="empty-state">No leads match your search.</div>}</div><div className="table-footer"><span>Showing <strong>{filtered.length}</strong> of <strong>{leads.length}</strong> demo leads</span><span className="demo-note"><Zap size={13} /> Demo data</span></div></section>
-          <footer className="page-footer"><span>© 2026 Nexus Intelligence</span><span><span className="footer-dot" /> All systems operational</span></footer>
-        </div>
-      </section>
+  if (authLoading) return <main className="auth-screen"><div className="auth-card"><div className="brand"><div className="brand-mark"><Activity size={19}/></div><span>nexus</span></div><p>Loading your secure workspace…</p></div></main>;
 
-      {showModal && <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setShowModal(false); }}><section className="modal"><div className="modal-head"><div><span className="modal-kicker">NEW OPPORTUNITY</span><h2>Add a lead</h2><p>Create a lead in your demo workspace.</p></div><button className="icon-button" onClick={() => setShowModal(false)} aria-label="Close"><X size={18} /></button></div><form onSubmit={addLead}><label>Contact name<input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Alex Morgan" /></label><label>Company<input required value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} placeholder="Company name" /></label><label>Email address<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="alex@company.com" /></label><label>Estimated deal value<input type="number" min="0" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} placeholder="5000" /></label><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowModal(false)}>Cancel</button><button type="submit" className="primary-button"><Plus size={15} /> Create lead</button></div></form></section></div>}
-      {notice && <div className="toast"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15} /></button></div>}
-    </main>
-  );
+  if (!user) return <main className="auth-screen"><section className="auth-card">
+    <div className="brand"><div className="brand-mark"><Activity size={19}/></div><span>nexus</span><span className="brand-tag">SALES INTELLIGENCE</span></div>
+    <div className="eyebrow"><span className="live-dot"/> SECURE WORKSPACE ACCESS</div>
+    <h1>{mode === "signin" ? "Welcome back" : "Create your account"}</h1>
+    <p>Sign in to manage your sales pipeline and business relationships.</p>
+    <form onSubmit={authenticate} className="auth-form">
+      {mode === "signup" && <label>Full name<input required value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Your name"/></label>}
+      <label>Email address<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com"/></label>
+      <label>Password<input required minLength={8} type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label>
+      <button className="primary-button auth-submit" disabled={loading}>{loading ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}</button>
+    </form>
+    <button className="auth-switch" onClick={()=>setMode(mode === "signin" ? "signup" : "signin")}>{mode === "signin" ? "New to Nexus? Create an account" : "Already registered? Sign in"}</button>
+    <small className="auth-foot">Your workspace data is protected by organization-level database policies.</small>
+  </section>{notice && <div className="toast"><span>{notice}</span><button onClick={()=>setNotice("")}><X size={15}/></button></div>}</main>;
+
+  if (!organization) return <main className="auth-screen"><section className="auth-card">
+    <div className="brand"><div className="brand-mark"><Activity size={19}/></div><span>nexus</span></div>
+    <div className="eyebrow"><span className="live-dot"/> WORKSPACE SETUP</div><h1>Create your workspace</h1>
+    <p>Your organization is the private home for your leads, deals, and team.</p>
+    <form onSubmit={createWorkspace} className="auth-form"><label>Workspace name<input required minLength={2} value={orgName} onChange={e=>setOrgName(e.target.value)} placeholder="e.g. Acme Sales"/></label><button className="primary-button auth-submit" disabled={loading}>{loading ? "Creating…" : "Create workspace"}</button></form>
+    <button className="auth-switch" onClick={signOut}>Sign out</button>
+  </section>{notice && <div className="toast"><span>{notice}</span><button onClick={()=>setNotice("")}><X size={15}/></button></div>}</main>;
+
+  return <main className="app-shell">
+    <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
+      <div className="brand"><div className="brand-mark"><Activity size={19}/></div><span>nexus</span><span className="brand-tag">BETA</span></div>
+      <div className="workspace-switch"><div className="workspace-avatar">{organization.name.slice(0,1).toUpperCase()}</div><div><strong>{organization.name}</strong><small>{organization.role} workspace</small></div><ChevronDown size={15}/></div>
+      <div className="nav-label">WORKSPACE</div><nav className="main-nav">
+        {navItems.map(({label,icon:Icon})=><button key={label} className={activeNav===label?"nav-item active":"nav-item"} onClick={()=>{setActiveNav(label);setMobileNav(false);}}><Icon size={18}/><span>{label}</span>{label==="Leads"&&<em>{leads.length}</em>}</button>)}
+      </nav>
+      <div className="nav-label team-label">MANAGE</div><nav className="main-nav">
+        <button className={activeNav==="Team"?"nav-item active":"nav-item"} onClick={()=>setActiveNav("Team")}><Users size={18}/><span>Team members</span></button>
+        <button className={activeNav==="Settings"?"nav-item active":"nav-item"} onClick={()=>setActiveNav("Settings")}><Settings2 size={18}/><span>Settings</span></button>
+      </nav>
+      <div className="sidebar-bottom"><div className="upgrade-card"><div className="upgrade-icon"><Sparkles size={16}/></div><strong>Make better decisions</strong><p>Turn your customer data into a repeatable growth system.</p><button onClick={()=>notify("Advanced reporting is on the roadmap.")}>Explore insights <ArrowUpRight size={14}/></button></div><div className="profile-row"><div className="profile-avatar">{(user.email??"U").slice(0,1).toUpperCase()}</div><div><strong>{user.email}</strong><small>{organization.role}</small></div><button className="more-button" onClick={signOut} aria-label="Sign out"><LogOut size={17}/></button></div></div>
+    </aside>
+    {mobileNav&&<button className="mobile-scrim" aria-label="Close navigation" onClick={()=>setMobileNav(false)}/>}
+    <section className="main-panel">
+      <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" onClick={()=>setMobileNav(!mobileNav)} aria-label="Toggle navigation"><Menu size={19}/></button><span className="breadcrumb">{organization.name}</span><span className="crumb-slash">/</span><strong>{activeNav}</strong></div><div className="topbar-actions"><div className="search-box"><Search size={16}/><input aria-label="Search leads" placeholder="Search leads…" value={query} onChange={e=>setQuery(e.target.value)}/><kbd>⌘ K</kbd></div><button className="icon-button" aria-label="Help" onClick={()=>notify("Nexus support documentation is coming soon.")}><CircleHelp size={18}/></button><button className="icon-button notification" aria-label="Notifications" onClick={()=>notify("You're all caught up.")}><Bell size={18}/></button><div className="top-avatar">{(user.email??"U").slice(0,1).toUpperCase()}</div></div></header>
+      <div className="content-wrap">
+        <div className="welcome-row"><div><div className="eyebrow"><span className="live-dot"/> LIVE WORKSPACE DATA</div><h1>{activeNav==="Overview"?"Sales overview":activeNav}</h1><p>Business performance based on your saved records.</p></div><div className="date-pill"><CalendarDays size={16}/>{new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}</div></div>
+        <div className="toolbar"><div className="period-tabs"><button className="selected">All time</button><button onClick={()=>notify("Date-range analytics are being built.")}>30 days</button><button onClick={()=>notify("Custom date range is coming soon.")}>Custom</button></div><div className="toolbar-actions"><button className="secondary-button" onClick={()=>notify("Export will be available after analytics is complete.")}><Download size={15}/> Export</button><button className="primary-button" onClick={()=>setShowModal(true)}><Plus size={16}/> Add lead</button></div></div>
+        <section className="metrics-grid">
+          <article className="metric-card"><div className="metric-top"><span>Closed revenue</span><span className="metric-icon purple"><TrendingUp size={17}/></span></div><div className="metric-value">{money(revenue)}</div><div className="metric-foot"><span className="trend positive"><ArrowUpRight size={14}/>{wonDeals} won</span><span>from saved deals</span></div></article>
+          <article className="metric-card"><div className="metric-top"><span>Active deals</span><span className="metric-icon blue"><BriefcaseBusiness size={17}/></span></div><div className="metric-value">{activeDeals}</div><div className="metric-foot"><span>{money(pipelineValue)}</span><span>open pipeline value</span></div></article>
+          <article className="metric-card"><div className="metric-top"><span>Total leads</span><span className="metric-icon orange"><Users size={17}/></span></div><div className="metric-value">{leads.length}</div><div className="metric-foot"><span>{leads.filter(l=>l.status==="new").length} new</span><span>saved in workspace</span></div></article>
+          <article className="metric-card"><div className="metric-top"><span>Lead conversion</span><span className="metric-icon green"><Target size={17}/></span></div><div className="metric-value">{conversion}%</div><div className="metric-foot"><span>{leads.filter(l=>l.status==="converted").length} converted</span><span>of all leads</span></div></article>
+        </section>
+        {activeNav==="Overview"&&<section className="dashboard-grid">
+          <article className="panel revenue-panel"><div className="panel-heading"><div><h2>Pipeline snapshot</h2><p>Value currently open across all deal stages.</p></div><button className="select-button" onClick={()=>setActiveNav("Pipeline")}>View pipeline <ArrowUpRight size={14}/></button></div><div className="revenue-summary"><strong>{money(pipelineValue)}</strong><span className="trend positive">{activeDeals} active</span></div><div className="stage-list">{["qualification","proposal","negotiation","won","lost"].map(stage=>{const items=deals.filter(d=>d.stage===stage);const total=items.reduce((s,d)=>s+Number(d.value),0);return <div className="stage-row" key={stage}><span className="stage-dot stage-purple"/><span style={{textTransform:"capitalize"}}>{stage}</span><strong>{money(total)}</strong><small>{items.length}</small></div>})}</div></article>
+          <article className="panel pipeline-panel"><div className="panel-heading"><div><h2>Lead status</h2><p>Distribution of saved opportunities.</p></div><MoreHorizontal size={19}/></div><div className="pipeline-total"><strong>{leads.length}</strong><span>total leads</span></div><div className="stage-list">{["new","contacted","qualified","unqualified","converted"].map(status=><div className="stage-row" key={status}><span className="stage-dot stage-blue"/><span style={{textTransform:"capitalize"}}>{status}</span><strong>{leads.filter(l=>l.status===status).length}</strong></div>)}</div></article>
+        </section>}
+        {(activeNav==="Overview"||activeNav==="Leads")&&<section className="panel leads-panel"><div className="panel-heading leads-heading"><div><h2>{activeNav==="Overview"?"Recent leads":"All leads"}</h2><p>Lead records saved in your organization database.</p></div><button className="text-button" onClick={()=>setShowModal(true)}><Plus size={14}/> Add lead</button></div>
+          <div className="table-toolbar"><div className="table-search"><Search size={15}/><input placeholder="Search leads…" value={query} onChange={e=>setQuery(e.target.value)}/></div><label className="filter-select"><Filter size={14}/><select value={stageFilter} onChange={e=>setStageFilter(e.target.value)}><option value="all">All statuses</option>{["new","contacted","qualified","unqualified","converted"].map(s=><option key={s} value={s}>{s}</option>)}</select></label></div>
+          <div className="table-scroll"><table><thead><tr><th>LEAD</th><th>COMPANY</th><th>EST. VALUE</th><th>STATUS</th><th>CREATED</th></tr></thead><tbody>{filtered.map(lead=><tr key={lead.id}><td><div className="lead-person"><span className="lead-avatar lavender">{lead.name.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase()}</span><span><strong>{lead.name}</strong><small>{lead.email??"No email"}</small></span></div></td><td>{lead.company??"—"}</td><td className="value-cell">{money(Number(lead.estimated_value))}</td><td><select className="inline-status" value={lead.status} onChange={e=>void updateLeadStatus(lead.id,e.target.value)}>{["new","contacted","qualified","unqualified","converted"].map(s=><option key={s}>{s}</option>)}</select></td><td>{new Date(lead.created_at).toLocaleDateString()}</td></tr>)}</tbody></table>{filtered.length===0&&<div className="empty-state">{loading?"Loading records…":"No leads yet. Add your first lead to get started."}</div>}</div><div className="table-footer"><span>Showing <strong>{filtered.length}</strong> of <strong>{leads.length}</strong> records</span><span className="demo-note"><Zap size={13}/> Live database</span></div>
+        </section>}
+        {activeNav==="Pipeline"&&<section className="panel leads-panel"><div className="panel-heading"><div><h2>Sales pipeline</h2><p>Deals stored in your organization.</p></div></div><div className="stage-list" style={{padding:"20px 0"}}>{deals.map(d=><div className="stage-row" key={d.id}><span className="stage-dot stage-purple"/><span>{d.title}</span><strong>{money(Number(d.value))}</strong><small>{d.probability}%</small><span>{d.stage}</span></div>)}{!deals.length&&<div className="empty-state">No deals yet. Deal creation is the next module.</div>}</div></section>}
+        {activeNav==="Customers"&&<section className="panel"><h2>Customers</h2><p>Customer records are stored in the database. The customer management screen is the next module.</p></section>}
+        {activeNav==="Analytics"&&<section className="panel"><h2>Analytics</h2><p>Current metrics are calculated from live leads and deals. Historical trends require date-series reporting, planned next.</p></section>}
+        {activeNav==="Team"&&<section className="panel"><h2>Workspace team</h2><p>Your current role: <strong>{organization.role}</strong>. Team invitations and role management are planned after core data workflows.</p></section>}
+        {activeNav==="Settings"&&<section className="panel"><h2>Workspace settings</h2><p><strong>{organization.name}</strong></p><p>Workspace ID: <code>{organization.id}</code></p><p>Signed in as {user.email}</p><button className="secondary-button" onClick={signOut}><LogOut size={15}/> Sign out</button></section>}
+        <footer className="page-footer"><span>© 2026 Nexus Intelligence</span><span><span className="footer-dot"/> Supabase connected</span></footer>
+      </div>
+    </section>
+    {showModal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowModal(false);}}><section className="modal"><div className="modal-head"><div><span className="modal-kicker">NEW OPPORTUNITY</span><h2>Add a lead</h2><p>This record will be saved to your workspace database.</p></div><button className="icon-button" onClick={()=>setShowModal(false)} aria-label="Close"><X size={18}/></button></div><form onSubmit={addLead}><label>Contact name<input required value={leadForm.name} onChange={e=>setLeadForm({...leadForm,name:e.target.value})} placeholder="e.g. Alex Morgan"/></label><label>Company<input value={leadForm.company} onChange={e=>setLeadForm({...leadForm,company:e.target.value})} placeholder="Company name"/></label><label>Email address<input type="email" value={leadForm.email} onChange={e=>setLeadForm({...leadForm,email:e.target.value})} placeholder="alex@company.com"/></label><label>Estimated value (USD)<input type="number" min="0" value={leadForm.value} onChange={e=>setLeadForm({...leadForm,value:e.target.value})} placeholder="5000"/></label><div className="modal-actions"><button type="button" className="secondary-button" onClick={()=>setShowModal(false)}>Cancel</button><button type="submit" className="primary-button" disabled={loading}><Plus size={15}/>{loading?"Saving…":"Save lead"}</button></div></form></section></div>}
+    {notice&&<div className="toast"><span>{notice}</span><button onClick={()=>setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
+  </main>;
 }
