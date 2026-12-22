@@ -40,6 +40,8 @@ export default function Dashboard() {
   const [query, setQuery] = useState("");
   const [stageFilter, setStageFilter] = useState("all");
   const [showModal, setShowModal] = useState(false);
+  const [showDealModal, setShowDealModal] = useState(false);
+  const [dealForm, setDealForm] = useState({ title: "", value: "0", stage: "qualification", probability: "20" });
   const [mobileNav, setMobileNav] = useState(false);
   const [notice, setNotice] = useState("");
   const [leadForm, setLeadForm] = useState({ name: "", company: "", email: "", value: "0" });
@@ -153,6 +155,29 @@ export default function Dashboard() {
     finally { setLoading(false); }
   }
 
+  async function addDeal(event: FormEvent) {
+    event.preventDefault();
+    if (!organization || !user) return;
+    setLoading(true);
+    try {
+      const { error } = await supabase.from("deals").insert({ organization_id: organization.id, title: dealForm.title.trim(), value: Math.max(0, Number(dealForm.value) || 0), stage: dealForm.stage, probability: Math.min(100, Math.max(0, Number(dealForm.probability) || 0)), created_by: user.id });
+      if (error) throw error;
+      setDealForm({ title: "", value: "0", stage: "qualification", probability: "20" });
+      setShowDealModal(false);
+      await loadWorkspace(user.id);
+      notify("Deal saved to Supabase.");
+    } catch (error) { notify(friendlyError(error)); }
+    finally { setLoading(false); }
+  }
+
+  async function updateDealStage(id: string, stage: string) {
+    if (!user || !organization) return;
+    const probabilityByStage: Record<string, number> = { qualification: 20, proposal: 50, negotiation: 75, won: 100, lost: 0 };
+    const { error } = await supabase.from("deals").update({ stage, probability: probabilityByStage[stage] }).eq("id", id).eq("organization_id", organization.id);
+    if (error) notify(error.message);
+    else { await loadWorkspace(user.id); notify("Deal stage updated."); }
+  }
+
   async function updateLeadStatus(id: string, status: string) {
     if (!user) return;
     const { error } = await supabase.from("leads").update({ status }).eq("id", id).eq("organization_id", organization?.id);
@@ -233,7 +258,7 @@ export default function Dashboard() {
           <div className="table-toolbar"><div className="table-search"><Search size={15}/><input placeholder="Search leads…" value={query} onChange={e=>setQuery(e.target.value)}/></div><label className="filter-select"><Filter size={14}/><select value={stageFilter} onChange={e=>setStageFilter(e.target.value)}><option value="all">All statuses</option>{["new","contacted","qualified","unqualified","converted"].map(s=><option key={s} value={s}>{s}</option>)}</select></label></div>
           <div className="table-scroll"><table><thead><tr><th>LEAD</th><th>COMPANY</th><th>EST. VALUE</th><th>STATUS</th><th>CREATED</th></tr></thead><tbody>{filtered.map(lead=><tr key={lead.id}><td><div className="lead-person"><span className="lead-avatar lavender">{lead.name.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase()}</span><span><strong>{lead.name}</strong><small>{lead.email??"No email"}</small></span></div></td><td>{lead.company??"—"}</td><td className="value-cell">{money(Number(lead.estimated_value))}</td><td><select className="inline-status" value={lead.status} onChange={e=>void updateLeadStatus(lead.id,e.target.value)}>{["new","contacted","qualified","unqualified","converted"].map(s=><option key={s}>{s}</option>)}</select></td><td>{new Date(lead.created_at).toLocaleDateString()}</td></tr>)}</tbody></table>{filtered.length===0&&<div className="empty-state">{loading?"Loading records…":"No leads yet. Add your first lead to get started."}</div>}</div><div className="table-footer"><span>Showing <strong>{filtered.length}</strong> of <strong>{leads.length}</strong> records</span><span className="demo-note"><Zap size={13}/> Live database</span></div>
         </section>}
-        {activeNav==="Pipeline"&&<section className="panel leads-panel"><div className="panel-heading"><div><h2>Sales pipeline</h2><p>Deals stored in your organization.</p></div></div><div className="stage-list" style={{padding:"20px 0"}}>{deals.map(d=><div className="stage-row" key={d.id}><span className="stage-dot stage-purple"/><span>{d.title}</span><strong>{money(Number(d.value))}</strong><small>{d.probability}%</small><span>{d.stage}</span></div>)}{!deals.length&&<div className="empty-state">No deals yet. Deal creation is the next module.</div>}</div></section>}
+        {activeNav==="Pipeline"&&<section className="panel leads-panel"><div className="panel-heading"><div><h2>Sales pipeline</h2><p>Deals stored in your organization.</p></div></div><div className="stage-list" style={{padding:"20px 0"}}>{deals.map(d=><div className="stage-row" key={d.id}><span className="stage-dot stage-purple"/><span>{d.title}</span><strong>{money(Number(d.value))}</strong><small>{d.probability}%</small><select className="inline-status" value={d.stage} onChange={e=>void updateDealStage(d.id,e.target.value)}>{["qualification","proposal","negotiation","won","lost"].map(stage=><option key={stage} value={stage}>{stage}</option>)}</select></div>)}{!deals.length&&<div className="empty-state">No deals yet. Create your first deal to build the pipeline.</div>}</div></section>}
         {activeNav==="Customers"&&<section className="panel"><h2>Customers</h2><p>Customer records are stored in the database. The customer management screen is the next module.</p></section>}
         {activeNav==="Analytics"&&<section className="panel"><h2>Analytics</h2><p>Current metrics are calculated from live leads and deals. Historical trends require date-series reporting, planned next.</p></section>}
         {activeNav==="Team"&&<section className="panel"><h2>Workspace team</h2><p>Your current role: <strong>{organization.role}</strong>. Team invitations and role management are planned after core data workflows.</p></section>}
@@ -241,6 +266,7 @@ export default function Dashboard() {
         <footer className="page-footer"><span>© 2026 Nexus Intelligence</span><span><span className="footer-dot"/> Supabase connected</span></footer>
       </div>
     </section>
+    {showDealModal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowDealModal(false);}}><section className="modal"><div className="modal-head"><div><span className="modal-kicker">SALES PIPELINE</span><h2>Create a deal</h2><p>Save a new opportunity to your workspace.</p></div><button className="icon-button" onClick={()=>setShowDealModal(false)} aria-label="Close"><X size={18}/></button></div><form onSubmit={addDeal}><label>Deal title<input required value={dealForm.title} onChange={e=>setDealForm({...dealForm,title:e.target.value})} placeholder="e.g. Annual software contract"/></label><label>Deal value (USD)<input required type="number" min="0" value={dealForm.value} onChange={e=>setDealForm({...dealForm,value:e.target.value})}/></label><label>Stage<select value={dealForm.stage} onChange={e=>setDealForm({...dealForm,stage:e.target.value})}>{["qualification","proposal","negotiation","won","lost"].map(stage=><option key={stage}>{stage}</option>)}</select></label><label>Probability (%)<input type="number" min="0" max="100" value={dealForm.probability} onChange={e=>setDealForm({...dealForm,probability:e.target.value})}/></label><div className="modal-actions"><button type="button" className="secondary-button" onClick={()=>setShowDealModal(false)}>Cancel</button><button type="submit" className="primary-button" disabled={loading}><Plus size={15}/>{loading?"Saving…":"Save deal"}</button></div></form></section></div>}
     {showModal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowModal(false);}}><section className="modal"><div className="modal-head"><div><span className="modal-kicker">NEW OPPORTUNITY</span><h2>Add a lead</h2><p>This record will be saved to your workspace database.</p></div><button className="icon-button" onClick={()=>setShowModal(false)} aria-label="Close"><X size={18}/></button></div><form onSubmit={addLead}><label>Contact name<input required value={leadForm.name} onChange={e=>setLeadForm({...leadForm,name:e.target.value})} placeholder="e.g. Alex Morgan"/></label><label>Company<input value={leadForm.company} onChange={e=>setLeadForm({...leadForm,company:e.target.value})} placeholder="Company name"/></label><label>Email address<input type="email" value={leadForm.email} onChange={e=>setLeadForm({...leadForm,email:e.target.value})} placeholder="alex@company.com"/></label><label>Estimated value (USD)<input type="number" min="0" value={leadForm.value} onChange={e=>setLeadForm({...leadForm,value:e.target.value})} placeholder="5000"/></label><div className="modal-actions"><button type="button" className="secondary-button" onClick={()=>setShowModal(false)}>Cancel</button><button type="submit" className="primary-button" disabled={loading}><Plus size={15}/>{loading?"Saving…":"Save lead"}</button></div></form></section></div>}
     {notice&&<div className="toast"><span>{notice}</span><button onClick={()=>setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
   </main>;
