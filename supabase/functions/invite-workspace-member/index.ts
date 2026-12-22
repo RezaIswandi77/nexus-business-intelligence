@@ -40,12 +40,12 @@ Deno.serve(async (req: Request) => {
       await admin.from("workspace_invitations").update({ status: "revoked" }).eq("id", invitation.id);
       return Response.json({ error: inviteError?.message ?? "Could not send invitation email." }, { status: 400, headers: corsHeaders });
     }
-    const { error: memberInsertError } = await admin.from("memberships").insert({ organization_id: organizationId, user_id: inviteData.user.id, role });
-    if (memberInsertError) {
+    const { error: linkError } = await admin.from("workspace_invitations")
+      .update({ auth_user_id: inviteData.user.id }).eq("id", invitation.id);
+    if (linkError) {
       await admin.from("workspace_invitations").update({ status: "revoked" }).eq("id", invitation.id);
-      return Response.json({ error: "Invitation email was sent, but workspace access could not be assigned. Contact an owner." }, { status: 500, headers: corsHeaders });
+      return Response.json({ error: "Invitation was created but could not be linked to the account." }, { status: 500, headers: corsHeaders });
     }
-    await admin.from("workspace_invitations").update({ auth_user_id: inviteData.user.id }).eq("id", invitation.id);
     return Response.json({ success: true, expires_at: invitation.expires_at }, { headers: corsHeaders });
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : "Unexpected invitation error." }, { status: 500, headers: corsHeaders });
