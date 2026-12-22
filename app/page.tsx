@@ -74,7 +74,7 @@ export default function Dashboard() {
     }
     const escapeCell = (value: string | number | null) => {
       const raw = String(value ?? "");
-      const safe = typeof value === "string" && /^[\\s]*[=+\\-@]/.test(raw) ? "'" + raw : raw;
+      const safe = typeof value === "string" && /^[\s]*[=+\-@]/.test(raw) ? "'" + raw : raw;
       return '"' + safe.replace(/"/g, '""') + '"';
     };
     const csv = [columns.map(escapeCell).join(","), ...rows.map((row) => row.map(escapeCell).join(","))].join("\r\n");
