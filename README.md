@@ -1,44 +1,56 @@
 # Nexus Business Intelligence
 
-A sales operations dashboard built with Next.js, React, TypeScript, and Supabase.
+A multi-tenant sales operations dashboard built with Next.js 15, React 19, TypeScript, Supabase Auth, and PostgreSQL.
 
-## Current milestone
+## Implemented
 
-The first UI milestone includes a responsive dashboard, revenue and pipeline visualizations, lead search and stage filtering, and an interactive add-lead form. The visible metrics and leads are demo data held in browser memory. They are not yet persisted to Supabase.
+- Email/password sign-up and sign-in through Supabase Auth.
+- Cookie-based session refresh using `@supabase/ssr` and Next.js middleware.
+- Workspace creation and automatic owner membership.
+- Organization-scoped lead listing, creation, search, filtering, and status updates.
+- Pipeline and conversion summaries calculated from persisted database records.
+- Row Level Security on all application tables.
+- Security helper functions moved into a non-exposed `private` schema.
 
 ## Stack
 
-- Next.js App Router
-- React 19 and TypeScript
-- Supabase Auth and PostgreSQL (integration in progress)
+- Next.js App Router + TypeScript
+- Supabase Auth + PostgreSQL + RLS
 - Vercel deployment
+- Lucide icons and custom responsive CSS
 
 ## Local setup
 
 1. Install Node.js 20 or newer.
 2. Run `npm install`.
-3. Copy `.env.example` to `.env.local` and configure the Supabase URL and publishable key.
-4. Run `npm run dev`.
-5. Visit http://localhost:3000.
+3. Copy `.env.example` to `.env.local`.
+4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+5. Run `npm run dev` and open http://localhost:3000.
 
 ## Environment variables
 
 | Variable | Purpose |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase publishable/anon key |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public publishable key |
 
-Never commit service-role keys or other secrets.
+The app accepts the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` as a temporary fallback. Never expose a Supabase secret or service-role key in browser code or commit one to Git.
+
+## Database
+
+The Supabase project has organization, profile, membership, customer, lead, deal, activity, sales target, and audit log tables. RLS is enabled. New user profiles and organization owner memberships are created by database triggers.
 
 ## Roadmap
 
-- [x] Responsive dashboard shell and lead interaction prototype
-- [ ] Supabase authentication and workspace onboarding
-- [ ] Organization-scoped lead, customer, and deal CRUD
-- [ ] Role-based team management and audit trail
-- [ ] Persisted analytics and reporting
-- [ ] Automated tests, accessibility review, and production hardening
+- [x] Auth and workspace onboarding
+- [x] Persistent lead CRUD (create, read, update status)
+- [x] Organization-scoped RLS policies and security helper isolation
+- [ ] Deal creation and editing
+- [ ] Customer management
+- [ ] Team invitations and role administration
+- [ ] Audit event capture and reporting
+- [ ] Automated tests and production hardening
 
-## Security
+## Production status
 
-The associated Supabase project has an initial organization-scoped schema and Row Level Security policies. The application must be connected to those policies and tested with multiple users and organizations before production use.
+This is an active portfolio project, not yet a finished commercial SaaS. Test with separate user accounts and organizations before using real customer data.
