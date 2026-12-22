@@ -147,6 +147,11 @@ export default function Dashboard() {
   }, [supabase]);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("auth_error") === "confirmation") {
+      notify("Email confirmation could not be completed. Open the newest confirmation email or request a new link, then try again.");
+      window.history.replaceState({}, "", window.location.pathname);
+    }
     let alive = true;
     supabase.auth.getUser().then(({ data, error }) => {
       if (!alive) return;
