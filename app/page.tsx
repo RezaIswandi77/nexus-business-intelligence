@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, Bell, BriefcaseBusiness, CalendarDays,
+  Activity, ArrowUpRight, Bell, BriefcaseBusiness, CalendarDays,
   ChevronDown, CircleHelp, Download, Filter, LayoutDashboard, LogOut, Menu,
   MoreHorizontal, Plus, Search, Settings2, Sparkles, Target, TrendingUp, Users, X, Zap
 } from "lucide-react";
