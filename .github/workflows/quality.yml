@@ -25,12 +25,14 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install dependencies
         run: npm install
 
       - name: Run ESLint
+        env:
+          ESLINT_USE_FLAT_CONFIG: false
         run: npm run lint
 
       - name: TypeScript check
