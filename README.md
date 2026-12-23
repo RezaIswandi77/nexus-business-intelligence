@@ -77,7 +77,7 @@ Security-related implementation choices:
 ## 🚀 Run locally
 
 ### Requirements
-- Node.js 20+
+- Node.js 22+
 - A Supabase project
 
 ### Setup
