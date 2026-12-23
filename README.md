@@ -149,3 +149,9 @@ Built by **Reza Iswandi**.
 <p align="center">
   <sub>Designed to make business operations easier to inspect, understand, and improve.</sub>
 </p>
+
+## 📚 Project documentation
+
+- [Architecture overview](docs/ARCHITECTURE.md)
+- [Contributing guidelines](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
