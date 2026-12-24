@@ -83,8 +83,8 @@ Security-related implementation choices:
 ### Setup
 
 ```bash
-git clone https://github.com/RezaIswandi77/nexus-business-intelligence-.git
-cd nexus-business-intelligence-
+git clone https://github.com/RezaIswandi77/nexus-business-intelligence.git
+cd nexus-business-intelligence
 npm install
 cp .env.example .env.local
 ```
