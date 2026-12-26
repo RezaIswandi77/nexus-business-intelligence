@@ -733,3 +733,8 @@ grant execute on function public.set_updated_at() to anon;
 grant execute on function public.set_updated_at() to authenticated;
 
 grant execute on function public.set_updated_at() to service_role;
+
+-- Defense-in-depth: application tables are not directly available to anonymous API users.
+revoke all privileges on all tables in schema public from anon;
+revoke all privileges on all sequences in schema public from anon;
+revoke execute on function public.set_updated_at() from public, anon, authenticated, service_role;
