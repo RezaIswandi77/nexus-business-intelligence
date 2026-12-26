@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarClock, CheckCircle2, Circle, Filter, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getProjectWorkspaceData, updateTaskRecord } from "./service";
@@ -25,25 +25,43 @@ export function TasksOverview({ organizationId, role }: { organizationId: string
   const [notice, setNotice] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "open" | "mine" | "overdue">("all");
+  const requestIdRef = useRef(0);
 
   const load = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     setLoading(true);
     setError(null);
+    setNotice(null);
     try {
       const data = await getProjectWorkspaceData(supabase, organizationId);
+      if (requestId !== requestIdRef.current) return;
       setTasks(data.tasks);
       setProjects(data.projects);
       setMembers(data.members);
       setCurrentUserId(data.currentUserId);
     } catch (loadError) {
-      setError(getErrorMessage(loadError));
+      if (requestId === requestIdRef.current) {
+        setTasks([]);
+        setProjects([]);
+        setMembers([]);
+        setCurrentUserId(null);
+        setError(getErrorMessage(loadError));
+      }
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
   }, [organizationId, supabase]);
 
   useEffect(() => {
+    requestIdRef.current += 1;
+    setTasks([]);
+    setProjects([]);
+    setMembers([]);
+    setCurrentUserId(null);
     void load();
+    return () => {
+      requestIdRef.current += 1;
+    };
   }, [load]);
 
   const projectNames = useMemo(() => new Map(projects.map((project) => [project.id, project.name])), [projects]);
