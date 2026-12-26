@@ -133,7 +133,7 @@ create policy "managers or assignees update tasks" on public.tasks for update to
   )
   with check (
     private.is_org_member(organization_id)
-    and (private.has_org_role(organization_id, array['owner'::public.member_role, 'admin'::public.member_role, 'manager'::member_role])
+    and (private.has_org_role(organization_id, array['owner'::public.member_role, 'admin'::public.member_role, 'manager'::public.member_role])
       or assignee_id = (select auth.uid()))
   );
 create policy "agency managers delete tasks" on public.tasks for delete to authenticated

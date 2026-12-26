@@ -1,6 +1,7 @@
 import {
   BriefcaseBusiness,
   CalendarDays,
+  FolderKanban,
   LayoutDashboard,
   Target,
   TrendingUp,
@@ -13,6 +14,7 @@ export const navItems: { label: View; icon: typeof LayoutDashboard }[] = [
   { label: "Leads", icon: Users },
   { label: "Pipeline", icon: TrendingUp },
   { label: "Customers", icon: BriefcaseBusiness },
+  { label: "Projects", icon: FolderKanban },
   { label: "Analytics", icon: Target },
   { label: "Tasks", icon: CalendarDays },
 ];
