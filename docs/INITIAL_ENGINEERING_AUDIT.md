@@ -101,9 +101,9 @@ The connected Supabase project was inspected after the repository changes:
 
 - Project status: ACTIVE_HEALTHY.
 - PostgreSQL: 17.12, region ap-southeast-1.
-- Live migration history: 19 versions; matches the documented squashed-baseline strategy.
-- Current public application tables: 10; RLS is enabled on all 10.
-- Current live domain remains CRM/workspace-centric. No projects, tasks, milestones, client portal, invoices, payments, or expenses tables exist yet.
+- Live migration history: 21 versions; matches the squashed baseline plus two forward-only agency/security migrations.
+- Current public application tables: 14; RLS is enabled on all 14.
+- The live schema now includes projects, project_milestones, tasks, and task_comments. Client portal, invoices, payments, and expenses are not yet implemented.
 - Existing membership enum remains owner, admin, manager, sales, viewer. The agency-specific role mapping must preserve existing memberships and should not add a client role to internal workspace membership.
 - Supabase security checks report two unresolved Auth warnings: leaked-password protection is disabled and email OTP expiry exceeds the recommended one-hour threshold.
 - No warning-level performance or database health issue was returned in the same advisory scan.
@@ -147,3 +147,8 @@ A rollback-only SQL integration exercise created temporary test identities and t
 - A member can add a task comment.
 
 All test fixtures were rolled back. This is an ad hoc database verification, not yet a committed repeatable CI integration test. A 42-assertion pgTAP metadata/security test is being added in the feature branch.
+
+
+## 12. Migration parity correction — 2026-12-26
+
+A clean local Supabase reset exposed five failures in the legacy 33-assertion security suite. The squashed bootstrap baseline had not reproduced several function EXECUTE grants that existed in the live database; two later migration files were no-op compatibility markers. A forward-only migration, `20261226061831_align_function_execute_grants.sql`, now explicitly restores the intended RPC/RLS-helper grants and revokes direct API-role execution from trigger functions. The legacy security suite passes against the live database after this migration. The new clean-reset CI run must confirm parity before merge.
