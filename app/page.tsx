@@ -134,7 +134,6 @@ export default function Dashboard() {
       setCustomers([]);
       setTeamMembers([]);
       setAuditLogs([]);
-      setActivities([]);
       setSalesTarget(null);
       setTargetAmount("0");
       const today = new Date();
@@ -212,7 +211,7 @@ export default function Dashboard() {
         setWorkspaceName("");
         setShowWorkspaceMenu(false);
         setIsCreatingWorkspace(false);
-        setLeads([]); setDeals([]); setCustomers([]); setTeamMembers([]); setAuditLogs([]); setActivities([]); setSalesTarget(null);
+        setLeads([]); setDeals([]); setCustomers([]); setTeamMembers([]); setAuditLogs([]); setSalesTarget(null);
       }
     });
     return () => { alive = false; subscription.unsubscribe(); };
