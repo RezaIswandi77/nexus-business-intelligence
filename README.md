@@ -28,7 +28,7 @@ Nexus Agency is being developed as an agency operations platform for digital age
 
 The product direction connects the agency lifecycle: lead acquisition → client management → project delivery → team collaboration → client approvals → operational billing and agency reporting.
 
-> **Implementation status:** the repository currently contains the earlier CRM foundation (workspaces, leads, customers, deals, activities, team membership, invitations, audit events, and sales summaries). Project management, client portal, and agency finance are planned domains, not implemented features yet. Production readiness is not established; do not use the deployed app for real client data until the production checklist is verified.
+> **Implementation status:** the repository contains the CRM/workspace foundation and an initial project-delivery workspace: projects, milestones, tasks, task comments, cross-project task overview, and database-backed project templates. Template-driven creation is not yet integrated into the UI. Client portal, finance/billing, and advanced agency analytics are not implemented. Production readiness is not established; do not use the deployed app for real client data until the production checklist is verified.
 
 Read the [Product Specification](docs/PRODUCT_SPEC.md), [Engineering Roadmap](docs/ENGINEERING_ROADMAP.md), [Initial Engineering Audit](docs/INITIAL_ENGINEERING_AUDIT.md), [Security Baseline](docs/SECURITY_BASELINE.md), [Maintainability Standards](docs/MAINTAINABILITY.md), and [Production Checklist](docs/PRODUCTION_CHECKLIST.md).
 
@@ -41,10 +41,10 @@ Read the [Product Specification](docs/PRODUCT_SPEC.md), [Engineering Roadmap](do
 | Leads | Create, edit, delete, search, filter, and update lead status |
 | Customers | Customer directory, create/edit, status changes, search, and CSV export |
 | Deals | Create/edit, stage progression, probability, won/lost values, and CSV export |
-| Activities | Tasks, calls, meetings, email follow-ups, due dates, completion, and deletion |
+| Activities | CRM calls, meetings, email follow-ups, due dates, completion, and deletion |
 | Team | Member list, role changes, access removal, and invitations for new or existing accounts |
-| Analytics | Pipeline distribution, conversion summary, won revenue, and monthly sales target |
-| Auditability | Database audit events for lead, deal, and customer changes |
+| Analytics | Initial CRM pipeline, conversion summary, won revenue, and monthly target summaries |
+| Project delivery | Project records, milestones, tasks, task comments, task status workspace, and project templates in the database |\n| Auditability | Database audit events for selected CRM and project changes |
 | Access control | Organization-scoped RLS, role checks, private-schema helpers, and revoked anonymous table access |
 
 ## ⌘ Architecture & security
@@ -68,13 +68,13 @@ Read the [Product Specification](docs/PRODUCT_SPEC.md), [Engineering Roadmap](do
 - Vercel deployment
 - GitHub Actions: `npm ci`, dependency audit, ESLint, TypeScript, and production build
 - npm lockfile for reproducible dependency installation
-- 33 pgTAP security and RLS assertions
+- pgTAP security, RLS, and project-delivery regression tests (run in CI)
 
 Security-related implementation choices:
 - Application tables have RLS enabled.
 - Organization access is checked in PostgreSQL, not trusted from a client-supplied organization ID.
 - Privileged database helpers live in the non-exposed `private` schema.
-- Public RPC functions use invoker security and explicit grants.
+- Public RPC functions are reviewed individually; privileged functions that are not used by the UI remain disabled until their workflow is shipped.
 - Anonymous API users have no direct privileges on application tables.
 - The browser uses a publishable key; service-role and secret keys must never be exposed client-side.
 
@@ -122,11 +122,10 @@ For the invitation Edge Function and database migration strategy, read [supabase
 
 The database contains:
 - Organizations, profiles, and memberships
-- Customers and leads
-- Deals and activities
-- Sales targets
-- Audit logs
-- Workspace invitations
+- Customers, leads, deals, activities, and sales targets
+- Projects, milestones, tasks, and task comments
+- Project templates and template task/milestone definitions
+- Audit logs and workspace invitations
 
 Composite foreign keys keep related customer, lead, deal, and activity records inside the same organization. The [schema snapshot](supabase/schema_snapshot.sql) is provided for inspection; the executable bootstrap baseline lives in `supabase/migrations`.
 
@@ -137,7 +136,7 @@ Composite foreign keys keep related customer, lead, deal, and activity records i
 - [x] Initial repository/system audit
 - [ ] Incremental architecture refactoring
 - [ ] Agency CRM and client lifecycle
-- [x] Project, task, milestone, and task-comment foundation\n- [ ] Project templates and starter workflows
+- [x] Project, task, milestone, and task-comment foundation\n- [x] Project template database foundation; UI integration remains pending
 - [ ] Team collaboration and client portal
 - [ ] Operational billing and agency intelligence
 - [ ] Integrations and automation
