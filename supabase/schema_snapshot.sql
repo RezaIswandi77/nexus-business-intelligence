@@ -368,7 +368,7 @@ CREATE OR REPLACE FUNCTION public.bootstrap_organization_owner()
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public'
-AS $function$ begin insert into public.memberships(organization_id,user_id,role) values(new.id,new.created_by,'owner'); return new; end; $function$
+AS $function$ begin insert into public.memberships(organization_id,user_id,role) values(new.id,new.created_by,'owner'); return new; end; $function$;
 
 
 CREATE OR REPLACE FUNCTION public.capture_org_audit_event()
