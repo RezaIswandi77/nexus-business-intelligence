@@ -1,5 +1,5 @@
 begin;
-select extensions.plan(8);
+select extensions.plan(11);
 
 insert into auth.users (id, email) values
 ('00000000-0000-4000-8000-000000000101','nexus-rls-owner-a@example.invalid'),
@@ -46,6 +46,29 @@ with changed as (
 )
 insert into pg_temp.rls_results select 'assigned_task_update', count(*)::integer from changed;
 
+with changed as (
+  update public.tasks set status='done'
+  where id='00000000-0000-4000-8000-000000000501'
+  returning completed_at
+)
+insert into pg_temp.rls_results
+select 'completion_timestamp_set', count(*)::integer from changed where completed_at is not null;
+
+with changed as (
+  update public.tasks set status='todo'
+  where id='00000000-0000-4000-8000-000000000501'
+  returning completed_at
+)
+insert into pg_temp.rls_results
+select 'completion_timestamp_cleared', count(*)::integer from changed where completed_at is null;
+
+select extensions.throws_ok(
+  'update public.tasks set title = ''Unauthorized task rename'' where id = ''00000000-0000-4000-8000-000000000501''',
+  '42501',
+  null,
+  'assignee cannot edit task details'
+);
+
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000104","role":"authenticated"}',true);
 with changed as (
   update public.tasks set status='done'
@@ -90,6 +113,8 @@ select extensions.ok((select value=1 from pg_temp.rls_results where key='member_
 select extensions.ok((select value=1 from pg_temp.rls_results where key='project_scope_immutable'), 'project organization scope cannot be changed');
 select extensions.ok((select value=1 from pg_temp.rls_results where key='task_project_immutable'), 'task project scope cannot be changed');
 select extensions.ok((select value=0 from pg_temp.rls_results where key='viewer_task_update'), 'viewer cannot update a task even when assigned');
+select extensions.ok((select value=1 from pg_temp.rls_results where key='completion_timestamp_set'), 'database sets completed_at when a task becomes done');
+select extensions.ok((select value=1 from pg_temp.rls_results where key='completion_timestamp_cleared'), 'database clears completed_at when a task is reopened');
 
 select * from extensions.finish();
 rollback;
