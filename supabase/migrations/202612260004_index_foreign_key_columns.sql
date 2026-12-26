@@ -1,0 +1,18 @@
+create index if not exists idx_organizations_created_by on public.organizations (created_by);
+create index if not exists idx_customers_created_by on public.customers (created_by);
+create index if not exists idx_leads_assigned_to on public.leads (assigned_to);
+create index if not exists idx_leads_created_by on public.leads (created_by);
+create index if not exists idx_leads_customer_org on public.leads (customer_id, organization_id);
+create index if not exists idx_deals_created_by on public.deals (created_by);
+create index if not exists idx_deals_customer_org on public.deals (customer_id, organization_id);
+create index if not exists idx_deals_lead_org on public.deals (lead_id, organization_id);
+create index if not exists idx_deals_owner_id on public.deals (owner_id);
+create index if not exists idx_activities_created_by on public.activities (created_by);
+create index if not exists idx_activities_customer_org on public.activities (customer_id, organization_id);
+create index if not exists idx_activities_deal_org on public.activities (deal_id, organization_id);
+create index if not exists idx_activities_lead_org on public.activities (lead_id, organization_id);
+create index if not exists idx_sales_targets_organization_id on public.sales_targets (organization_id);
+create index if not exists idx_sales_targets_user_id on public.sales_targets (user_id);
+create index if not exists idx_audit_logs_actor_id on public.audit_logs (actor_id);
+create index if not exists idx_workspace_invitations_auth_user_id on public.workspace_invitations (auth_user_id);
+create index if not exists idx_workspace_invitations_invited_by on public.workspace_invitations (invited_by);
