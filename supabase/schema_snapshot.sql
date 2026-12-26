@@ -2,9 +2,9 @@
 
 -- Generated from the connected Supabase project on 2026-12-26.
 
--- Reference snapshot only: this is not a replacement for the full historical migration chain.
+-- Reference snapshot only; not a replacement for the full historical migration chain.
 
--- Apply only to a new Supabase project after reviewing the Supabase platform prerequisites.
+-- Assumes Supabase platform schemas, roles, and auth.users already exist.
 
 create schema if not exists private;
 
@@ -34,7 +34,111 @@ create table public.sales_targets (id uuid default gen_random_uuid() not null, o
 
 create table public.workspace_invitations (id uuid default gen_random_uuid() not null, organization_id uuid not null, email text not null, role member_role default 'sales'::member_role not null, invited_by uuid not null, auth_user_id uuid, status text default 'pending'::text not null, expires_at timestamp with time zone default (now() + '7 days'::interval) not null, accepted_at timestamp with time zone, created_at timestamp with time zone default now() not null);
 
+CREATE INDEX idx_activities_created_by ON public.activities USING btree (created_by);
+
+CREATE INDEX idx_activities_customer_org ON public.activities USING btree (customer_id, organization_id);
+
+CREATE INDEX idx_activities_deal_org ON public.activities USING btree (deal_id, organization_id);
+
+CREATE INDEX idx_activities_lead_org ON public.activities USING btree (lead_id, organization_id);
+
+CREATE INDEX idx_activities_org_due ON public.activities USING btree (organization_id, due_at);
+
+CREATE INDEX idx_audit_logs_actor_id ON public.audit_logs USING btree (actor_id);
+
+CREATE INDEX idx_audit_org_created ON public.audit_logs USING btree (organization_id, created_at DESC);
+
+CREATE INDEX idx_customers_created_by ON public.customers USING btree (created_by);
+
+CREATE INDEX idx_customers_org_created ON public.customers USING btree (organization_id, created_at DESC);
+
+CREATE INDEX idx_deals_created_by ON public.deals USING btree (created_by);
+
+CREATE INDEX idx_deals_customer_org ON public.deals USING btree (customer_id, organization_id);
+
+CREATE INDEX idx_deals_lead_org ON public.deals USING btree (lead_id, organization_id);
+
+CREATE INDEX idx_deals_org_stage ON public.deals USING btree (organization_id, stage);
+
+CREATE INDEX idx_deals_owner_id ON public.deals USING btree (owner_id);
+
+CREATE INDEX idx_leads_assigned_to ON public.leads USING btree (assigned_to);
+
+CREATE INDEX idx_leads_created_by ON public.leads USING btree (created_by);
+
+CREATE INDEX idx_leads_customer_org ON public.leads USING btree (customer_id, organization_id);
+
+CREATE INDEX idx_leads_org_status ON public.leads USING btree (organization_id, status);
+
+CREATE INDEX idx_memberships_user_org ON public.memberships USING btree (user_id, organization_id);
+
+CREATE INDEX idx_organizations_created_by ON public.organizations USING btree (created_by);
+
+CREATE INDEX idx_sales_targets_organization_id ON public.sales_targets USING btree (organization_id);
+
+CREATE INDEX idx_sales_targets_user_id ON public.sales_targets USING btree (user_id);
+
+CREATE INDEX idx_workspace_invitations_auth_user_id ON public.workspace_invitations USING btree (auth_user_id);
+
+CREATE INDEX idx_workspace_invitations_invited_by ON public.workspace_invitations USING btree (invited_by);
+
+CREATE INDEX workspace_invitations_org_created_idx ON public.workspace_invitations USING btree (organization_id, created_at DESC);
+
+CREATE UNIQUE INDEX workspace_invitations_pending_email_org_idx ON public.workspace_invitations USING btree (organization_id, email) WHERE (status = 'pending'::text);
+
+alter table public.activities add constraint activities_pkey PRIMARY KEY (id);
+
+alter table public.audit_logs add constraint audit_logs_pkey PRIMARY KEY (id);
+
+alter table public.customers add constraint customers_pkey PRIMARY KEY (id);
+
+alter table public.deals add constraint deals_pkey PRIMARY KEY (id);
+
+alter table public.leads add constraint leads_pkey PRIMARY KEY (id);
+
+alter table public.memberships add constraint memberships_pkey PRIMARY KEY (id);
+
+alter table public.organizations add constraint organizations_pkey PRIMARY KEY (id);
+
+alter table public.profiles add constraint profiles_pkey PRIMARY KEY (id);
+
+alter table public.sales_targets add constraint sales_targets_pkey PRIMARY KEY (id);
+
+alter table public.workspace_invitations add constraint workspace_invitations_pkey PRIMARY KEY (id);
+
+alter table public.customers add constraint customers_id_org_unique UNIQUE (id, organization_id);
+
+alter table public.deals add constraint deals_id_org_unique UNIQUE (id, organization_id);
+
+alter table public.leads add constraint leads_id_org_unique UNIQUE (id, organization_id);
+
+alter table public.memberships add constraint memberships_organization_id_user_id_key UNIQUE (organization_id, user_id);
+
+alter table public.organizations add constraint organizations_slug_key UNIQUE (slug);
+
 alter table public.activities add constraint activities_check CHECK ((num_nonnulls(deal_id, lead_id, customer_id) <= 1));
+
+alter table public.activities add constraint activities_type_check CHECK ((type = ANY (ARRAY['call'::text, 'email'::text, 'meeting'::text, 'note'::text, 'task'::text])));
+
+alter table public.customers add constraint customers_status_check CHECK ((status = ANY (ARRAY['active'::text, 'inactive'::text, 'prospect'::text])));
+
+alter table public.deals add constraint deals_probability_check CHECK (((probability >= 0) AND (probability <= 100)));
+
+alter table public.deals add constraint deals_stage_check CHECK ((stage = ANY (ARRAY['qualification'::text, 'proposal'::text, 'negotiation'::text, 'won'::text, 'lost'::text])));
+
+alter table public.deals add constraint deals_value_check CHECK ((value >= (0)::numeric));
+
+alter table public.leads add constraint leads_estimated_value_check CHECK ((estimated_value >= (0)::numeric));
+
+alter table public.leads add constraint leads_status_check CHECK ((status = ANY (ARRAY['new'::text, 'contacted'::text, 'qualified'::text, 'unqualified'::text, 'converted'::text])));
+
+alter table public.sales_targets add constraint sales_targets_check CHECK ((period_end >= period_start));
+
+alter table public.sales_targets add constraint sales_targets_target_amount_check CHECK ((target_amount >= (0)::numeric));
+
+alter table public.workspace_invitations add constraint workspace_invitations_email_lower CHECK ((email = lower(email)));
+
+alter table public.workspace_invitations add constraint workspace_invitations_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'accepted'::text, 'revoked'::text, 'expired'::text])));
 
 alter table public.activities add constraint activities_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id);
 
@@ -46,31 +150,17 @@ alter table public.activities add constraint activities_lead_same_org_fkey FOREI
 
 alter table public.activities add constraint activities_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
 
-alter table public.activities add constraint activities_pkey PRIMARY KEY (id);
-
-alter table public.activities add constraint activities_type_check CHECK ((type = ANY (ARRAY['call'::text, 'email'::text, 'meeting'::text, 'note'::text, 'task'::text])));
-
 alter table public.audit_logs add constraint audit_logs_actor_id_fkey FOREIGN KEY (actor_id) REFERENCES auth.users(id) ON DELETE SET NULL;
 
 alter table public.audit_logs add constraint audit_logs_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
 
-alter table public.audit_logs add constraint audit_logs_pkey PRIMARY KEY (id);
-
 alter table public.customers add constraint customers_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id);
 
-alter table public.customers add constraint customers_id_org_unique UNIQUE (id, organization_id);
-
 alter table public.customers add constraint customers_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
-
-alter table public.customers add constraint customers_pkey PRIMARY KEY (id);
-
-alter table public.customers add constraint customers_status_check CHECK ((status = ANY (ARRAY['active'::text, 'inactive'::text, 'prospect'::text])));
 
 alter table public.deals add constraint deals_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id);
 
 alter table public.deals add constraint deals_customer_same_org_fkey FOREIGN KEY (customer_id, organization_id) REFERENCES customers(id, organization_id);
-
-alter table public.deals add constraint deals_id_org_unique UNIQUE (id, organization_id);
 
 alter table public.deals add constraint deals_lead_same_org_fkey FOREIGN KEY (lead_id, organization_id) REFERENCES leads(id, organization_id);
 
@@ -78,69 +168,31 @@ alter table public.deals add constraint deals_organization_id_fkey FOREIGN KEY (
 
 alter table public.deals add constraint deals_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE SET NULL;
 
-alter table public.deals add constraint deals_pkey PRIMARY KEY (id);
-
-alter table public.deals add constraint deals_probability_check CHECK (((probability >= 0) AND (probability <= 100)));
-
-alter table public.deals add constraint deals_stage_check CHECK ((stage = ANY (ARRAY['qualification'::text, 'proposal'::text, 'negotiation'::text, 'won'::text, 'lost'::text])));
-
-alter table public.deals add constraint deals_value_check CHECK ((value >= (0)::numeric));
-
 alter table public.leads add constraint leads_assigned_to_fkey FOREIGN KEY (assigned_to) REFERENCES auth.users(id) ON DELETE SET NULL;
 
 alter table public.leads add constraint leads_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id);
 
 alter table public.leads add constraint leads_customer_same_org_fkey FOREIGN KEY (customer_id, organization_id) REFERENCES customers(id, organization_id);
 
-alter table public.leads add constraint leads_estimated_value_check CHECK ((estimated_value >= (0)::numeric));
-
-alter table public.leads add constraint leads_id_org_unique UNIQUE (id, organization_id);
-
 alter table public.leads add constraint leads_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
 
-alter table public.leads add constraint leads_pkey PRIMARY KEY (id);
-
-alter table public.leads add constraint leads_status_check CHECK ((status = ANY (ARRAY['new'::text, 'contacted'::text, 'qualified'::text, 'unqualified'::text, 'converted'::text])));
-
 alter table public.memberships add constraint memberships_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
-
-alter table public.memberships add constraint memberships_organization_id_user_id_key UNIQUE (organization_id, user_id);
-
-alter table public.memberships add constraint memberships_pkey PRIMARY KEY (id);
 
 alter table public.memberships add constraint memberships_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 alter table public.organizations add constraint organizations_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id);
 
-alter table public.organizations add constraint organizations_pkey PRIMARY KEY (id);
-
-alter table public.organizations add constraint organizations_slug_key UNIQUE (slug);
-
 alter table public.profiles add constraint profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
-alter table public.profiles add constraint profiles_pkey PRIMARY KEY (id);
-
-alter table public.sales_targets add constraint sales_targets_check CHECK ((period_end >= period_start));
-
 alter table public.sales_targets add constraint sales_targets_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
-
-alter table public.sales_targets add constraint sales_targets_pkey PRIMARY KEY (id);
-
-alter table public.sales_targets add constraint sales_targets_target_amount_check CHECK ((target_amount >= (0)::numeric));
 
 alter table public.sales_targets add constraint sales_targets_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 alter table public.workspace_invitations add constraint workspace_invitations_auth_user_id_fkey FOREIGN KEY (auth_user_id) REFERENCES auth.users(id) ON DELETE SET NULL;
 
-alter table public.workspace_invitations add constraint workspace_invitations_email_lower CHECK ((email = lower(email)));
-
 alter table public.workspace_invitations add constraint workspace_invitations_invited_by_fkey FOREIGN KEY (invited_by) REFERENCES auth.users(id) ON DELETE RESTRICT;
 
 alter table public.workspace_invitations add constraint workspace_invitations_organization_id_fkey FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE;
-
-alter table public.workspace_invitations add constraint workspace_invitations_pkey PRIMARY KEY (id);
-
-alter table public.workspace_invitations add constraint workspace_invitations_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'accepted'::text, 'revoked'::text, 'expired'::text])));
 
 CREATE OR REPLACE FUNCTION private.accept_workspace_invitation(p_invitation_id uuid)
  RETURNS void
@@ -208,8 +260,8 @@ begin
         accepted_at = pg_catalog.now()
   where id = p_invitation_id;
 end;
-$function$;
-
+$function$
+;
 
 CREATE OR REPLACE FUNCTION private.capture_nexus_audit_log()
  RETURNS trigger
@@ -252,8 +304,8 @@ begin
   end if;
   return new;
 end;
-$function$;
-
+$function$
+;
 
 CREATE OR REPLACE FUNCTION private.has_org_role(p_org_id uuid, p_roles member_role[])
  RETURNS boolean
@@ -267,8 +319,8 @@ AS $function$
       and m.user_id = (select auth.uid())
       and m.role = any(p_roles)
   );
-$function$;
-
+$function$
+;
 
 CREATE OR REPLACE FUNCTION private.is_org_member(p_org_id uuid)
  RETURNS boolean
@@ -280,8 +332,8 @@ AS $function$
     select 1 from public.memberships m
     where m.organization_id = p_org_id and m.user_id = (select auth.uid())
   );
-$function$;
-
+$function$
+;
 
 CREATE OR REPLACE FUNCTION private.manage_workspace_member(p_membership_id uuid, p_action text, p_role member_role DEFAULT NULL::member_role)
  RETURNS void
@@ -351,8 +403,8 @@ begin
     raise exception 'Unsupported member action';
   end if;
 end;
-$function$;
-
+$function$
+;
 
 CREATE OR REPLACE FUNCTION public.accept_workspace_invitation(p_invitation_id uuid)
  RETURNS void
@@ -360,16 +412,16 @@ CREATE OR REPLACE FUNCTION public.accept_workspace_invitation(p_invitation_id uu
  SET search_path TO ''
 AS $function$
   select private.accept_workspace_invitation(p_invitation_id);
-$function$;
-
+$function$
+;
 
 CREATE OR REPLACE FUNCTION public.bootstrap_organization_owner()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public'
-AS $function$ begin insert into public.memberships(organization_id,user_id,role) values(new.id,new.created_by,'owner'); return new; end; $function$;
-
+AS $function$ begin insert into public.memberships(organization_id,user_id,role) values(new.id,new.created_by,'owner'); return new; end; $function$
+;
 
 CREATE OR REPLACE FUNCTION public.capture_org_audit_event()
  RETURNS trigger
@@ -403,8 +455,8 @@ begin
   if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
-$function$;
-
+$function$
+;
 
 CREATE OR REPLACE FUNCTION public.handle_new_user_profile()
  RETURNS trigger
@@ -418,8 +470,8 @@ begin
   on conflict (id) do nothing;
   return new;
 end;
-$function$;
-
+$function$
+;
 
 CREATE OR REPLACE FUNCTION public.manage_workspace_member(p_membership_id uuid, p_action text, p_role member_role DEFAULT NULL::member_role)
  RETURNS void
@@ -427,8 +479,8 @@ CREATE OR REPLACE FUNCTION public.manage_workspace_member(p_membership_id uuid, 
  SET search_path TO ''
 AS $function$
   select private.manage_workspace_member(p_membership_id, p_action, p_role);
-$function$;
-
+$function$
+;
 
 CREATE OR REPLACE FUNCTION public.mark_workspace_invitation_accepted()
  RETURNS trigger
@@ -468,8 +520,8 @@ begin
   end if;
   return new;
 end;
-$function$;
-
+$function$
+;
 
 CREATE OR REPLACE FUNCTION public.set_updated_at()
  RETURNS trigger
@@ -480,60 +532,8 @@ begin
   new.updated_at = now();
   return new;
 end;
-$function$;
-
-
-CREATE INDEX idx_activities_created_by ON public.activities USING btree (created_by);
-
-CREATE INDEX idx_activities_customer_org ON public.activities USING btree (customer_id, organization_id);
-
-CREATE INDEX idx_activities_deal_org ON public.activities USING btree (deal_id, organization_id);
-
-CREATE INDEX idx_activities_lead_org ON public.activities USING btree (lead_id, organization_id);
-
-CREATE INDEX idx_activities_org_due ON public.activities USING btree (organization_id, due_at);
-
-CREATE INDEX idx_audit_logs_actor_id ON public.audit_logs USING btree (actor_id);
-
-CREATE INDEX idx_audit_org_created ON public.audit_logs USING btree (organization_id, created_at DESC);
-
-CREATE INDEX idx_customers_created_by ON public.customers USING btree (created_by);
-
-CREATE INDEX idx_customers_org_created ON public.customers USING btree (organization_id, created_at DESC);
-
-CREATE INDEX idx_deals_created_by ON public.deals USING btree (created_by);
-
-CREATE INDEX idx_deals_customer_org ON public.deals USING btree (customer_id, organization_id);
-
-CREATE INDEX idx_deals_lead_org ON public.deals USING btree (lead_id, organization_id);
-
-CREATE INDEX idx_deals_org_stage ON public.deals USING btree (organization_id, stage);
-
-CREATE INDEX idx_deals_owner_id ON public.deals USING btree (owner_id);
-
-CREATE INDEX idx_leads_assigned_to ON public.leads USING btree (assigned_to);
-
-CREATE INDEX idx_leads_created_by ON public.leads USING btree (created_by);
-
-CREATE INDEX idx_leads_customer_org ON public.leads USING btree (customer_id, organization_id);
-
-CREATE INDEX idx_leads_org_status ON public.leads USING btree (organization_id, status);
-
-CREATE INDEX idx_memberships_user_org ON public.memberships USING btree (user_id, organization_id);
-
-CREATE INDEX idx_organizations_created_by ON public.organizations USING btree (created_by);
-
-CREATE INDEX idx_sales_targets_organization_id ON public.sales_targets USING btree (organization_id);
-
-CREATE INDEX idx_sales_targets_user_id ON public.sales_targets USING btree (user_id);
-
-CREATE INDEX idx_workspace_invitations_auth_user_id ON public.workspace_invitations USING btree (auth_user_id);
-
-CREATE INDEX idx_workspace_invitations_invited_by ON public.workspace_invitations USING btree (invited_by);
-
-CREATE INDEX workspace_invitations_org_created_idx ON public.workspace_invitations USING btree (organization_id, created_at DESC);
-
-CREATE UNIQUE INDEX workspace_invitations_pending_email_org_idx ON public.workspace_invitations USING btree (organization_id, email) WHERE (status = 'pending'::text);
+$function$
+;
 
 alter table public.activities enable row level security;
 
@@ -644,55 +644,37 @@ grant usage on schema private to authenticated;
 
 grant usage on schema extensions to anon, authenticated, service_role;
 
-grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.activities to anon;
-
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.activities to authenticated;
 
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.activities to service_role;
-
-grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.audit_logs to anon;
 
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.audit_logs to authenticated;
 
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.audit_logs to service_role;
 
-grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.customers to anon;
-
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.customers to authenticated;
 
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.customers to service_role;
-
-grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.deals to anon;
 
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.deals to authenticated;
 
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.deals to service_role;
 
-grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.leads to anon;
-
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.leads to authenticated;
 
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.leads to service_role;
-
-grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.memberships to anon;
 
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.memberships to authenticated;
 
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.memberships to service_role;
 
-grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.organizations to anon;
-
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.organizations to authenticated;
 
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.organizations to service_role;
 
-grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.profiles to anon;
-
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.profiles to authenticated;
 
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.profiles to service_role;
-
-grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.sales_targets to anon;
 
 grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.sales_targets to authenticated;
 
@@ -726,15 +708,8 @@ grant execute on function public.manage_workspace_member(uuid, text, member_role
 
 grant execute on function public.mark_workspace_invitation_accepted() to service_role;
 
-grant execute on function public.set_updated_at() to PUBLIC;
-
-grant execute on function public.set_updated_at() to anon;
-
-grant execute on function public.set_updated_at() to authenticated;
-
-grant execute on function public.set_updated_at() to service_role;
-
--- Defense-in-depth: application tables are not directly available to anonymous API users.
 revoke all privileges on all tables in schema public from anon;
+
 revoke all privileges on all sequences in schema public from anon;
+
 revoke execute on function public.set_updated_at() from PUBLIC, anon, authenticated, service_role;
