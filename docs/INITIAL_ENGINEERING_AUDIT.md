@@ -93,3 +93,34 @@ The workflow definition is present, but no new build, database reset, or browser
 **Status: foundation exists; agency product not yet implemented; production readiness unverified and explicitly incomplete.**
 
 The correct next step is not to add every agency feature immediately. First establish reproducible build/database tests and refactor the existing application enough to support new domains safely. Then implement agency CRM → project delivery → team collaboration → client portal → operational finance.
+
+
+## 8. Live platform verification — 2026-12-26
+
+The connected Supabase project was inspected after the repository changes:
+
+- Project status: ACTIVE_HEALTHY.
+- PostgreSQL: 17.12, region ap-southeast-1.
+- Live migration history: 19 versions; matches the documented squashed-baseline strategy.
+- Current public application tables: 10; RLS is enabled on all 10.
+- Current live domain remains CRM/workspace-centric. No projects, tasks, milestones, client portal, invoices, payments, or expenses tables exist yet.
+- Existing membership enum remains owner, admin, manager, sales, viewer. The agency-specific role mapping must preserve existing memberships and should not add a client role to internal workspace membership.
+- Supabase security checks report two unresolved Auth warnings: leaked-password protection is disabled and email OTP expiry exceeds the recommended one-hour threshold.
+- No warning-level performance or database health issue was returned in the same advisory scan.
+- These Auth settings are project configuration, not SQL migration work.
+
+## 9. Latest application validation
+
+- Main-branch quality workflow passed on commit `743363a`.
+- Pull request #4 changes passed ESLint, TypeScript, dependency audit, and production build before merge.
+- Pull request #5 added Dependabot and CodeQL; both PR workflows passed before merge.
+- Main-branch quality workflow passed on commit `7ce3fa0`.
+- Main-branch CodeQL analysis completed successfully.
+- Vercel preview deployment for `7ce3fa0` reached READY.
+- HTTP smoke checks returned 200 for `/`, `/reset-password`, and `/invite`; the expected Indonesian document language, noindex metadata, and configured security headers were present.
+- These smoke checks do not authenticate a user or validate protected data workflows.
+- The preview was not promoted to production. The current production deployment remains on an earlier commit until a deliberate production release is approved.
+
+## 10. Updated conclusion
+
+The application foundation has improved and the preview deployment is healthy, but Nexus Agency is not workplace-ready. The two live Auth warnings, lack of agency project domains, missing client portal, lack of role-based browser E2E, and incomplete operational recovery remain release blockers.
