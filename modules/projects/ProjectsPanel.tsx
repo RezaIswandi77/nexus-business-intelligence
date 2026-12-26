@@ -198,7 +198,7 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
     setSaving(false);
   }
 
-  async function createTask(event: React.FormEvent<HTMLFormElement>) {
+  async function createTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedProject || !canManage || !taskForm.title.trim()) return;
     setSaving(true);
@@ -220,7 +220,7 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
     setSaving(false);
   }
 
-  async function createMilestone(event: React.FormEvent<HTMLFormElement>) {
+  async function createMilestone(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedProject || !canManage || !milestoneTitle.trim()) return;
     setSaving(true);
@@ -259,7 +259,7 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
     else setTasks((current) => current.map((item) => item.id === data.id ? data : item));
   }
 
-  async function addComment(event: React.FormEvent<HTMLFormElement>, taskId: string) {
+  async function addComment(event: FormEvent<HTMLFormElement>, taskId: string) {
     event.preventDefault();
     if (!selectedProject) return;
     const body = (commentDrafts[taskId] ?? "").trim();
@@ -320,6 +320,7 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
           <button className="projects-back" onClick={() => setSelectedProjectId(null)}><ArrowLeft size={14}/> All projects</button>
           <div className="project-detail-heading">
             <div><span className={`project-status status-${selectedProject.status}`}>{label(selectedProject.status)}</span><h3>{selectedProject.name}</h3><p>{customerById.get(selectedProject.customer_id)?.name ?? "Client"} · {label(selectedProject.project_type)}</p></div>
+            {canManage && <label className="project-status-control">Project status<select aria-label="Project status" value={selectedProject.status} onChange={(event) => void updateProjectStatus(event.target.value as ProjectStatus)}>{projectStatuses.map((status) => <option key={status} value={status}>{label(status)}</option>)}</select></label>}
             <div className="project-detail-budget"><span>Project budget</span><strong>{formatMoney(Number(selectedProject.budget), selectedProject.currency)}</strong></div>
           </div>
           {selectedProject.description && <p className="project-description">{selectedProject.description}</p>}
