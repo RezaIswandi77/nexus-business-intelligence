@@ -43,6 +43,7 @@ export default function Dashboard() {
   const [organization, setOrganization] = useState<{ id: string; name: string; role: string } | null>(null);
   const [workspaces, setWorkspaces] = useState<{ id: string; name: string; role: string }[]>([]);
   const [showWorkspaceMenu, setShowWorkspaceMenu] = useState(false);
+  const [isCreatingWorkspace, setIsCreatingWorkspace] = useState(false);
   const activeWorkspaceIdRef = useRef<string | null>(null);
   const workspaceLoadIdRef = useRef(0);
   const [leads, setLeads] = useState<Lead[]>([]);
@@ -236,6 +237,7 @@ export default function Dashboard() {
         setWorkspaces([]);
         setWorkspaceName("");
         setShowWorkspaceMenu(false);
+        setIsCreatingWorkspace(false);
         setLeads([]); setDeals([]); setCustomers([]); setTeamMembers([]); setAuditLogs([]); setActivities([]); setSalesTarget(null);
       }
     });
@@ -282,6 +284,7 @@ export default function Dashboard() {
       const slug = name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") + "-" + user.id.slice(0, 6);
       const { data, error } = await supabase.from("organizations").insert({ name, slug, created_by: user.id }).select("id").single();
       if (error) throw error;
+      setIsCreatingWorkspace(false);
       await loadWorkspace(user.id, data.id);
       notify("Workspace created.");
     } catch (error) { notify(friendlyError(error)); }
@@ -569,10 +572,10 @@ export default function Dashboard() {
 
   if (!organization) return <main className="auth-screen"><section className="auth-card">
     <div className="brand"><div className="brand-mark"><Activity size={19}/></div><span>nexus</span></div>
-    <div className="eyebrow"><span className="live-dot"/> WORKSPACE SETUP</div><h1>Create your workspace</h1>
-    <p>Your organization is the private home for your leads, deals, and team.</p>
+    <div className="eyebrow"><span className="live-dot"/> WORKSPACE SETUP</div><h1>{isCreatingWorkspace ? "Create another workspace" : "Create your workspace"}</h1>
+    <p>{isCreatingWorkspace ? "Keep this organization separate from your other workspaces." : "Your organization is the private home for your leads, deals, and team."}</p>
     <form onSubmit={createWorkspace} className="auth-form"><label>Workspace name<input required minLength={2} value={orgName} onChange={e=>setOrgName(e.target.value)} placeholder="e.g. Acme Sales"/></label><button className="primary-button auth-submit" disabled={loading}>{loading ? "Creating…" : "Create workspace"}</button></form>
-    <button className="auth-switch" onClick={signOut}>Sign out</button>
+    {isCreatingWorkspace && workspaces.length > 0 ? <button className="auth-switch" onClick={() => { setIsCreatingWorkspace(false); if (user) void loadWorkspace(user.id); }}>Back to current workspace</button> : <button className="auth-switch" onClick={signOut}>Sign out</button>}
   </section>{notice && <div className="toast"><span>{notice}</span><button onClick={()=>setNotice("")}><X size={15}/></button></div>}</main>;
 
   return <main className="app-shell">
@@ -591,6 +594,11 @@ export default function Dashboard() {
           }}>
             <span>{workspace.name}</span><small>{workspace.role}</small>
           </button>)}
+          {workspaces.length > 0 && <button type="button" role="menuitem" className="workspace-menu-create" onClick={() => {
+            setShowWorkspaceMenu(false);
+            setIsCreatingWorkspace(true);
+            setOrganization(null);
+          }}>+ Create another workspace</button>}
         </div>}
       </div>
       <div className="nav-label">WORKSPACE</div><nav className="main-nav">
