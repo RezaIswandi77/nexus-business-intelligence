@@ -46,7 +46,13 @@ function formatDate(value: string | null) {
   });
 }
 
-function memberRoleLabel(value: string) {\n  if (value === "manager") return "Project manager";\n  if (value === "sales") return "Team member";\n  return label(value);\n}\n\nfunction label(value: string) {
+function memberRoleLabel(value: string) {
+  if (value === "manager") return "Project manager";
+  if (value === "sales") return "Team member";
+  return label(value);
+}
+
+function label(value: string) {
   return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
