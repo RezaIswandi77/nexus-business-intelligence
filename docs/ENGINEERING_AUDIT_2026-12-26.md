@@ -36,16 +36,16 @@ This is a point-in-time record of the repository and connected Supabase project.
 - Cleared project workspace state while a new workspace load is in progress.
 - Regenerated `types/database.ts` from the connected live Supabase schema.
 - Restored `20261226063514_agency_project_templates.sql` to Git so the migration chain can reproduce the live template schema.
-- Added `20261226090000_harden_task_updates_and_template_rpc.sql` to restrict assignee updates to status changes, make completion timestamps database-owned, and revoke the unused template RPC grant.
+- Added and applied `20261226112706_harden_task_updates_and_template_rpc.sql` to restrict assignee updates to status changes, make task/milestone completion timestamps database-owned, and revoke the unused template RPC grant.
 - Added pgTAP regression assertions for task-field restrictions, database-owned task/milestone completion timestamps, and template RPC exposure.
 - Renamed the npm package identity and lockfile root to `nexus-agency`.
 - Updated the README, architecture notes, roadmap, production checklist, Supabase migration notes, and schema reference snapshot.
 
 ## Verification still pending
 
-- [ ] GitHub Actions web quality job passes for the final branch head.
-- [ ] GitHub Actions local Supabase migration reset and pgTAP job passes.
-- [ ] The migration history is confirmed after the new hardening migration is applied to the connected database.
+- [x] GitHub Actions web quality job passed for commit `638a1f2` (ESLint, TypeScript, production build).
+- [x] GitHub Actions local Supabase migration reset and pgTAP job passed for commit `638a1f2`.
+- [x] The task-hardening migration was applied to the connected database as version `20261226112706`; constraints, triggers, and RPC grants were verified.
 - [ ] Supabase security advisors are re-run after database hardening.
 - [ ] Auth dashboard settings are manually updated and verified.
 - [ ] Authenticated browser tests cover owner, admin, manager, sales, and viewer.
