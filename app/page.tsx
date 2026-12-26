@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Database } from "@/types/database";
 import {
   Activity, ArrowUpRight, Bell, BriefcaseBusiness, CalendarDays,
   ChevronDown, Download, Filter, LayoutDashboard, LogOut, Menu,
