@@ -137,7 +137,7 @@ Composite foreign keys keep related customer, lead, deal, and activity records i
 - [x] Initial repository/system audit
 - [ ] Incremental architecture refactoring
 - [ ] Agency CRM and client lifecycle
-- [ ] Project, task, milestone, and template engine
+- [x] Project, task, milestone, and task-comment foundation\n- [ ] Project templates and starter workflows
 - [ ] Team collaboration and client portal
 - [ ] Operational billing and agency intelligence
 - [ ] Integrations and automation

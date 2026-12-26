@@ -74,6 +74,7 @@ export type View =
   | "Leads"
   | "Pipeline"
   | "Customers"
+  | "Projects"
   | "Analytics"
   | "Tasks"
   | "Team"

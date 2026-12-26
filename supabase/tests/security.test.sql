@@ -1,6 +1,6 @@
 begin;
 
-select extensions.plan(33);
+select extensions.plan(51);
 
 select extensions.ok(
   not has_function_privilege('anon', 'public.manage_workspace_member(uuid,text,public.member_role)', 'EXECUTE'),
@@ -33,6 +33,79 @@ select extensions.ok(
 select extensions.ok(
   has_function_privilege('authenticated', 'private.manage_workspace_member(uuid,text,public.member_role)', 'EXECUTE'),
   'authenticated users can reach the private function only through its guarded wrapper'
+);
+
+select extensions.ok(
+  not has_function_privilege('anon', 'private.accept_workspace_invitation(uuid)', 'EXECUTE'),
+  'anon cannot execute the private invitation acceptance function'
+);
+select extensions.ok(
+  has_function_privilege('authenticated', 'private.accept_workspace_invitation(uuid)', 'EXECUTE'),
+  'authenticated users can execute the guarded private invitation function'
+);
+select extensions.ok(
+  not has_function_privilege('anon', 'public.bootstrap_organization_owner()', 'EXECUTE'),
+  'anon cannot execute the organization bootstrap trigger function'
+);
+select extensions.ok(
+  not has_function_privilege('authenticated', 'public.bootstrap_organization_owner()', 'EXECUTE'),
+  'authenticated users cannot execute the organization bootstrap trigger function directly'
+);
+select extensions.ok(
+  not has_function_privilege('anon', 'public.capture_org_audit_event()', 'EXECUTE'),
+  'anon cannot execute the organization audit trigger function'
+);
+select extensions.ok(
+  not has_function_privilege('authenticated', 'public.capture_org_audit_event()', 'EXECUTE'),
+  'authenticated users cannot execute the organization audit trigger function directly'
+);
+select extensions.ok(
+  not has_function_privilege('anon', 'public.handle_new_user_profile()', 'EXECUTE'),
+  'anon cannot execute the profile bootstrap trigger function'
+);
+select extensions.ok(
+  not has_function_privilege('authenticated', 'public.handle_new_user_profile()', 'EXECUTE'),
+  'authenticated users cannot execute the profile bootstrap trigger function directly'
+);
+select extensions.ok(
+  not has_function_privilege('anon', 'public.mark_workspace_invitation_accepted()', 'EXECUTE'),
+  'anon cannot execute the invitation trigger function'
+);
+select extensions.ok(
+  not has_function_privilege('authenticated', 'public.mark_workspace_invitation_accepted()', 'EXECUTE'),
+  'authenticated users cannot execute the invitation trigger function directly'
+);
+select extensions.ok(
+  not has_function_privilege('service_role', 'private.capture_nexus_audit_log()', 'EXECUTE'),
+  'service_role cannot execute the audit trigger function directly'
+);
+select extensions.ok(
+  not has_function_privilege('service_role', 'public.set_updated_at()', 'EXECUTE'),
+  'service_role cannot execute the timestamp trigger function directly'
+);
+select extensions.ok(
+  has_function_privilege('service_role', 'public.accept_workspace_invitation(uuid)', 'EXECUTE'),
+  'service_role retains invitation RPC access'
+);
+select extensions.ok(
+  has_function_privilege('service_role', 'public.manage_workspace_member(uuid,text,public.member_role)', 'EXECUTE'),
+  'service_role retains member-management RPC access'
+);
+select extensions.ok(
+  not has_function_privilege('anon', 'private.has_org_role(uuid,public.member_role[])', 'EXECUTE'),
+  'anon cannot execute the private role helper'
+);
+select extensions.ok(
+  has_function_privilege('authenticated', 'private.has_org_role(uuid,public.member_role[])', 'EXECUTE'),
+  'authenticated users can execute the private role helper used by RLS'
+);
+select extensions.ok(
+  not has_function_privilege('anon', 'private.is_org_member(uuid)', 'EXECUTE'),
+  'anon cannot execute the private organization membership helper'
+);
+select extensions.ok(
+  has_function_privilege('authenticated', 'private.is_org_member(uuid)', 'EXECUTE'),
+  'authenticated users can execute the private membership helper used by RLS'
 );
 
 select extensions.ok((select relrowsecurity from pg_class where oid = 'public.organizations'::regclass), 'organizations has RLS enabled');

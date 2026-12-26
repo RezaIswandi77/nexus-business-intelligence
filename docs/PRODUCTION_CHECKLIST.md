@@ -60,7 +60,7 @@ The connected Supabase project is ACTIVE_HEALTHY and PostgreSQL 17.12. The live 
 
 Tracking issue: https://github.com/RezaIswandi77/nexus-business-intelligence/issues/6
 
-The 19 live migration versions match the documented squashed-baseline migration history. All 10 current public application tables have RLS enabled. The agency project/task/client portal/finance tables are not yet implemented.
+The 22 live migration versions match the squashed baseline plus forward-only agency/security migrations. All 10 current public application tables have RLS enabled. Projects, milestones, tasks, and task comments now exist with RLS. Client portal and finance domains are not yet implemented.
 
 ## Latest automated and preview checks
 
