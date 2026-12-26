@@ -141,10 +141,10 @@ export default function Dashboard() {
       const monthStart = dateKey(new Date(today.getFullYear(), today.getMonth(), 1));
       const monthEnd = dateKey(new Date(today.getFullYear(), today.getMonth() + 1, 0));
       const [leadRows, dealRows, customerRows, memberRows, auditResult, targetResult] = await Promise.all([
-        fetchAllPages((from, to) => supabase.from("leads").select("id,name,company,email,estimated_value,status,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).range(from, to)),
+        fetchAllPages((from, to) => supabase.from("leads").select("id,name,company,email,estimated_value,status,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).order("id", { ascending: true }).range(from, to)),
         fetchAllPages((from, to) => supabase.from("deals").select("id,title,value,stage,probability").eq("organization_id", org.id).order("created_at", { ascending: false }).range(from, to)),
         fetchAllPages((from, to) => supabase.from("customers").select("id,name,email,phone,company,status,notes,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).range(from, to)),
-        fetchAllPages((from, to) => supabase.from("memberships").select("id,user_id,role,created_at").eq("organization_id", org.id).order("created_at", { ascending: true }).range(from, to)),
+        fetchAllPages((from, to) => supabase.from("memberships").select("id,user_id,role,created_at").eq("organization_id", org.id).order("created_at", { ascending: true }).order("id", { ascending: true }).range(from, to)),
         supabase.from("audit_logs").select("id,action,entity_type,entity_id,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
         supabase.from("sales_targets").select("id,target_amount,period_start,period_end").eq("organization_id", org.id).eq("period_start", monthStart).eq("period_end", monthEnd).order("created_at", { ascending: false }).limit(1),
       ]);
