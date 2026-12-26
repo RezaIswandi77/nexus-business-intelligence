@@ -108,7 +108,6 @@ export async function updateMilestoneRecord(
 ): Promise<Milestone> {
   const { data, error } = await supabase.from("project_milestones").update({
     status,
-    completed_at: status === "completed" ? new Date().toISOString() : null,
   }).eq("id", milestoneId).eq("organization_id", organizationId).select("*").single();
   if (error) throw error;
   return data;
@@ -122,7 +121,6 @@ export async function updateTaskRecord(
 ): Promise<Task> {
   const { data, error } = await supabase.from("tasks").update({
     status,
-    completed_at: status === "done" ? new Date().toISOString() : null,
   }).eq("id", taskId).eq("organization_id", organizationId).select("*").single();
   if (error) throw error;
   return data;
