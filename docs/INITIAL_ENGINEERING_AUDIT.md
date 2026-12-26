@@ -101,7 +101,7 @@ The connected Supabase project was inspected after the repository changes:
 
 - Project status: ACTIVE_HEALTHY.
 - PostgreSQL: 17.12, region ap-southeast-1.
-- Live migration history: 21 versions; matches the squashed baseline plus two forward-only agency/security migrations.
+- Live migration history: 22 versions; matches the squashed baseline plus forward-only agency/security migrations.
 - Current public application tables: 14; RLS is enabled on all 14.
 - The live schema now includes projects, project_milestones, tasks, and task_comments. Client portal, invoices, payments, and expenses are not yet implemented.
 - Existing membership enum remains owner, admin, manager, sales, viewer. The agency-specific role mapping must preserve existing memberships and should not add a client role to internal workspace membership.
@@ -128,7 +128,7 @@ The application foundation has improved and the preview deployment is healthy, b
 
 ## 11. Agency project schema — 2026-12-26
 
-Migration `20261226060807_agency_project_engine` was applied to the connected Supabase project and the matching migration file is tracked in the feature branch.
+Migrations `20261226060807_agency_project_engine`, `20261226061831_align_function_execute_grants`, and `20261226062059_restrict_viewer_project_actions` were applied to the connected Supabase project and matching files are tracked in the feature branch.
 
 New tables:
 - `projects` linked to existing customers with same-organization composite foreign keys.
@@ -146,9 +146,12 @@ A rollback-only SQL integration exercise created temporary test identities and t
 - Organization and project relationship columns do not have UPDATE privileges.
 - A member can add a task comment.
 
-All test fixtures were rolled back. This is an ad hoc database verification, not yet a committed repeatable CI integration test. A 42-assertion pgTAP metadata/security test is being added in the feature branch.
+All test fixtures were rolled back. This is an ad hoc database verification, not yet a committed repeatable CI integration test. A 42-assertion pgTAP metadata/security test and an 8-assertion tenant/assignment RLS integration test are tracked in the feature branch. The legacy function privilege suite has been expanded to 51 assertions.
 
 
 ## 12. Migration parity correction — 2026-12-26
 
 A clean local Supabase reset exposed five failures in the legacy 33-assertion security suite. The squashed bootstrap baseline had not reproduced several function EXECUTE grants that existed in the live database; two later migration files were no-op compatibility markers. A forward-only migration, `20261226061831_align_function_execute_grants.sql`, now explicitly restores the intended RPC/RLS-helper grants and revokes direct API-role execution from trigger functions. The legacy security suite passes against the live database after this migration. The new clean-reset CI run must confirm parity before merge.
+
+
+The viewer role is explicitly read-only in project delivery: viewers can read project/task data but cannot update tasks even if incorrectly assigned, and cannot create, edit, or delete task comments. This is enforced in RLS, not only hidden in the UI.
