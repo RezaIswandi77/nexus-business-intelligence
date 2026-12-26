@@ -42,13 +42,15 @@ export default function ResetPasswordPage() {
 
     setLoading(true);
     setError("");
-    const { error: updateError } = await supabase.auth.updateUser({ password });
-    setLoading(false);
-    if (updateError) {
-      setError(updateError.message);
-      return;
+    try {
+      const { error: updateError } = await supabase.auth.updateUser({ password });
+      if (updateError) throw updateError;
+      setSuccess(true);
+    } catch (updateError) {
+      setError(updateError instanceof Error ? updateError.message : "Unable to update your password. Please try again.");
+    } finally {
+      setLoading(false);
     }
-    setSuccess(true);
   }
 
   return (
