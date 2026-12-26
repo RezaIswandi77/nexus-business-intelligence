@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>Turn scattered sales activity into a clear operating picture.</strong><br/>
-  A multi-tenant workspace for leads, deals, pipeline visibility, and auditable sales operations.
+  A multi-tenant workspace for leads, customers, deals, team activity, and sales visibility.
 </p>
 
 <p align="center">
@@ -25,30 +25,26 @@
 
 ## ◈ Product overview
 
-Nexus Business Intelligence is an evolving sales-operations product built around a simple idea: teams should be able to understand what is happening across their customer pipeline without losing the operational details behind the numbers.
+Nexus Business Intelligence is a sales-operations workspace for small teams that need one place to track prospects, customers, deals, follow-ups, and the activity behind their pipeline.
 
-The application brings together organization-scoped customer and lead data, deal progression, pipeline summaries, and database-level audit events in one workspace.
+The current app includes email/password authentication, workspace onboarding, organization-scoped records, team roles, invitation handling, audit events, and sales summaries.
 
-> **Project status:** active portfolio project. It is not presented as a production-ready commercial SaaS.
+> **Project status:** active portfolio project. Core workflows are implemented, but full end-to-end QA, operational recovery, and production hardening are still in progress. Do not use it as a production CRM for real customer data yet.
 
 ## ✦ Capabilities
 
 | Area | Current implementation |
 | --- | --- |
-| Identity | Email/password sign-up and sign-in with Supabase Auth |
-| Workspace | Organization creation and automatic owner membership |
-| Leads | Organization-scoped listing, creation, search, filtering, and status updates |
-| Deals | Persistent deal creation, pipeline listing, stage changes, and probability updates |
-| Insights | Pipeline and conversion summaries calculated from persisted records |
+| Identity | Supabase email/password sign-up, sign-in, session refresh, and confirmation callback |
+| Workspaces | Organization creation and owner membership bootstrap |
+| Leads | Create, edit, delete, search, filter, and update lead status |
+| Customers | Customer directory, create/edit, status changes, search, and CSV export |
+| Deals | Create/edit, stage progression, probability, won/lost values, and CSV export |
+| Activities | Tasks, calls, meetings, email follow-ups, due dates, completion, and deletion |
+| Team | Workspace member list, invitations, role changes, and access removal |
+| Analytics | Pipeline distribution, conversion summary, won revenue, and monthly sales target |
 | Auditability | Database audit events for lead, deal, and customer changes |
-| Access control | Row Level Security across application tables |
-
-### What the product is designed to support
-
-- **A clearer pipeline:** follow deals as they move through stages.
-- **Operational continuity:** keep leads and deals in persistent, organization-scoped records.
-- **Account boundaries:** separate workspace data through database-enforced access policies.
-- **Traceability:** retain audit events for important data changes.
+| Access control | Row Level Security and role checks at the database boundary |
 
 ## ⌘ Architecture & security
 
@@ -56,29 +52,35 @@ The application brings together organization-scoped customer and lead data, deal
 - Next.js 15 App Router
 - React 19
 - TypeScript
+- Supabase SSR session handling
 
 **Data and identity**
 - Supabase Auth
 - PostgreSQL
 - Row Level Security (RLS)
-- `@supabase/ssr` for cookie-based session handling
+- Organization membership and role-based policies
+- Private-schema security helper functions
 
 **Interface and delivery**
 - Responsive custom CSS
 - Lucide icons
 - Vercel deployment
+- GitHub Actions quality workflow
 
 Security-related implementation choices:
-- RLS is enabled on application tables.
-- Security helper functions are isolated in a non-exposed `private` schema.
-- Session refresh is handled through the SSR integration and Next.js middleware.
-- The browser uses a publishable key; secret and service-role keys must never be exposed client-side.
+- Application tables have RLS enabled.
+- Organization access is checked in PostgreSQL, not trusted from a client-supplied organization ID.
+- Privileged database helpers live in the non-exposed `private` schema.
+- Public RPC functions are invoker-only wrappers with explicit grants.
+- The browser uses a publishable key; service-role and secret keys must never be exposed client-side.
+
+See [Architecture notes](docs/ARCHITECTURE.md) and [Security policy](SECURITY.md).
 
 ## 🚀 Run locally
 
 ### Requirements
 - Node.js 22+
-- A Supabase project
+- A Supabase project with the Nexus schema and migrations applied
 
 ### Setup
 
@@ -89,14 +91,14 @@ npm install
 cp .env.example .env.local
 ```
 
-Set the following values in `.env.local`:
+Set these values in `.env.local`:
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key
 ```
 
-The application temporarily accepts `NEXT_PUBLIC_SUPABASE_ANON_KEY` as a legacy fallback. Prefer the publishable-key variable for new setups.
+The application accepts `NEXT_PUBLIC_SUPABASE_ANON_KEY` as a legacy fallback. Use a publishable key for new projects.
 
 Start the development server:
 
@@ -108,50 +110,42 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## ◉ Data model
 
-The Supabase project includes tables for:
-
+The live Supabase project contains:
 - Organizations, profiles, and memberships
 - Customers and leads
 - Deals and activities
 - Sales targets
 - Audit logs
+- Workspace invitations
 
-New user profiles and organization-owner memberships are created by database triggers. Review the SQL migrations and RLS policies in the repository before adapting the schema.
+The database uses composite foreign keys to keep related customer, lead, deal, and activity records inside the same organization. Review the SQL migrations and RLS policies before adapting the schema.
 
 ## 🧭 Roadmap
 
 - [x] Authentication and workspace onboarding
-- [x] Persistent lead workflows
+- [x] Leads, customers, and deal workflows
+- [x] Activities and monthly sales targets
+- [x] Team role administration and invitation flow
+- [x] Audit-event capture and owner/admin audit view
 - [x] Organization-scoped RLS and private security helpers
-- [x] Deal creation and pipeline-stage updates
-- [x] Database audit-event capture
-- [ ] Customer-management interface
-- [ ] Team invitations and role administration
-- [ ] Audit reporting interface
-- [ ] Automated test coverage and production hardening
+- [x] Harden public database function execution
+- [ ] Reconcile the full live database migration history with the repository
+- [ ] Add automated RLS and application integration tests
+- [ ] Complete multi-workspace switching and end-to-end QA
+- [ ] Production observability, backup/recovery, and security review
 
 ## ⚠️ Production considerations
 
-This project is still under active development. Before using real customer data:
-
-1. Test access boundaries with separate users and organizations.
-2. Review every RLS policy and database function.
-3. Add automated tests for authentication, authorization, and core workflows.
-4. Complete operational monitoring, backup, and recovery procedures.
-5. Perform a security review and production-readiness assessment.
+Nexus is not yet production-ready. Before using real customer data:
+1. Verify signup, confirmation, login, logout, and session recovery with real test accounts.
+2. Test organization isolation with users in separate workspaces.
+3. Test each role against every read/write/delete operation.
+4. Verify invitations for both new accounts and existing accounts.
+5. Add automated integration tests and complete a security review.
+6. Document backups, recovery, monitoring, and incident response.
 
 ## About the build
 
-Nexus is an exploration of practical business software engineering: multi-tenant data modeling, authentication, database-enforced authorization, and turning operational records into useful summaries.
+Nexus is an exploration of practical business software engineering: multi-tenant data modeling, authentication, database-enforced authorization, team governance, and turning operational records into useful summaries.
 
 Built by **Reza Iswandi**.
-
-<p align="center">
-  <sub>Designed to make business operations easier to inspect, understand, and improve.</sub>
-</p>
-
-## 📚 Project documentation
-
-- [Architecture overview](docs/ARCHITECTURE.md)
-- [Contributing guidelines](CONTRIBUTING.md)
-- [Security policy](SECURITY.md)
