@@ -43,8 +43,10 @@ This is a point-in-time record of the repository and connected Supabase project.
 
 ## Verification still pending
 
-- [x] GitHub Actions web quality job passed for commit `638a1f2` (ESLint, TypeScript, production build).
-- [x] GitHub Actions local Supabase migration reset and pgTAP job passed for commit `638a1f2`.
+- [x] GitHub Actions web quality job passed for final audited commit `415f235` (npm install, npm audit, ESLint, TypeScript, production build).
+- [x] GitHub Actions local Supabase migration reset and pgTAP job passed for final audited commit `415f235`.
+- [x] CodeQL security analysis passed for final audited commit `415f235`.
+- [x] Vercel preview reached READY for commit `415f235`; `/`, `/reset-password`, and `/invite` returned HTTP 200 with expected security headers.
 - [x] The task-hardening migration was applied to the connected database as version `20261226112706`; constraints, triggers, and RPC grants were verified.
 - [ ] Supabase security advisors are re-run after database hardening.
 - [ ] Auth dashboard settings are manually updated and verified.
