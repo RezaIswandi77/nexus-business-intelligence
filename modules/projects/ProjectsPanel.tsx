@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   CalendarDays,
@@ -62,6 +62,8 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const workspaceRequestId = useRef(0);
+  const detailRequestId = useRef(0);
   const [detailLoading, setDetailLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,9 +86,11 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
   const [search, setSearch] = useState("");
 
   const loadWorkspaceData = useCallback(async () => {
+    const requestId = ++workspaceRequestId.current;
     setLoading(true);
     setError(null);
     const { data: authData } = await supabase.auth.getUser();
+    if (requestId !== workspaceRequestId.current) return;
     setCurrentUserId(authData.user?.id ?? null);
     const [projectResult, customerResult, memberResult, taskResult] = await Promise.all([
       supabase.from("projects").select("*").eq("organization_id", organizationId).order("created_at", { ascending: false }),
@@ -95,6 +99,7 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
       supabase.from("tasks").select("*").eq("organization_id", organizationId).order("created_at", { ascending: false }),
     ]);
 
+    if (requestId !== workspaceRequestId.current) return;
     const failure = projectResult.error ?? customerResult.error ?? memberResult.error ?? taskResult.error;
     if (failure) {
       setError(failure.message);
@@ -106,6 +111,7 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
     const profileResult = memberRows.length
       ? await supabase.from("profiles").select("id,full_name").in("id", memberRows.map((member) => member.user_id))
       : { data: [], error: null };
+    if (requestId !== workspaceRequestId.current) return;
     if (profileResult.error) {
       setError(profileResult.error.message);
       setLoading(false);
@@ -128,12 +134,14 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
   }, [organizationId, supabase]);
 
   const loadProjectDetails = useCallback(async (projectId: string) => {
+    const requestId = ++detailRequestId.current;
     setDetailLoading(true);
     const [taskResult, milestoneResult, commentResult] = await Promise.all([
       supabase.from("tasks").select("*").eq("organization_id", organizationId).eq("project_id", projectId).order("created_at", { ascending: false }),
       supabase.from("project_milestones").select("*").eq("organization_id", organizationId).eq("project_id", projectId).order("due_date"),
       supabase.from("task_comments").select("*").eq("organization_id", organizationId).eq("project_id", projectId).order("created_at", { ascending: true }).limit(150),
     ]);
+    if (requestId !== detailRequestId.current) return;
     const failure = taskResult.error ?? milestoneResult.error ?? commentResult.error;
     if (failure) setError(failure.message);
     else {
@@ -146,14 +154,17 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
 
   useEffect(() => {
     void loadWorkspaceData();
+    return () => { workspaceRequestId.current += 1; };
   }, [loadWorkspaceData]);
 
   useEffect(() => {
     if (selectedProjectId) void loadProjectDetails(selectedProjectId);
     else {
+      detailRequestId.current += 1;
       setMilestones([]);
       setComments([]);
     }
+    return () => { detailRequestId.current += 1; };
   }, [loadProjectDetails, selectedProjectId]);
 
   const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null;
@@ -254,7 +265,7 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
 
   async function updateTaskStatus(task: Task, status: TaskStatus) {
     if (!canManage && task.assignee_id !== currentUserId) return;
-    const { data, error: updateError } = await supabase.from("tasks").update({ status }).eq("id", task.id).eq("organization_id", organizationId).select("*").single();
+    const { data, error: updateError } = await supabase.from("tasks").update({ status, completed_at: status === "done" ? new Date().toISOString() : null }).eq("id", task.id).eq("organization_id", organizationId).select("*").single();
     if (updateError) setError(updateError.message);
     else setTasks((current) => current.map((item) => item.id === data.id ? data : item));
   }
@@ -307,7 +318,7 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
             <label>Project manager<select value={projectForm.project_manager_id} onChange={(event) => setProjectForm((form) => ({ ...form, project_manager_id: event.target.value }))}><option value="">Unassigned</option>{members.filter((member) => ["owner", "admin", "manager"].includes(member.role)).map((member) => <option key={member.user_id} value={member.user_id}>{member.full_name || member.user_id.slice(0, 8)} · {label(member.role)}</option>)}</select></label>
             <label>Due date<input type="date" value={projectForm.due_date} onChange={(event) => setProjectForm((form) => ({ ...form, due_date: event.target.value }))}/></label>
             <label>Budget<input type="number" min="0" step="1000" value={projectForm.budget} onChange={(event) => setProjectForm((form) => ({ ...form, budget: event.target.value }))}/></label>
-            <label>Currency<input maxLength={3} minLength={3} value={projectForm.currency} onChange={(event) => setProjectForm((form) => ({ ...form, currency: event.target.value.toUpperCase() }))}/></label>
+            <label>Currency<input pattern="[A-Za-z]{3}" maxLength={3} minLength={3} value={projectForm.currency} onChange={(event) => setProjectForm((form) => ({ ...form, currency: event.target.value.toUpperCase() }))}/></label>
             <label className="projects-form-wide">Description<textarea rows={2} maxLength={4000} value={projectForm.description} onChange={(event) => setProjectForm((form) => ({ ...form, description: event.target.value }))} placeholder="What will the agency deliver?"/></label>
           </div>
           {!customers.length && <p className="projects-help">Add a client in the Clients section before creating a project.</p>}
@@ -365,7 +376,7 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
             const projectTasks = tasks.filter((task) => task.project_id === project.id);
             const done = projectTasks.filter((task) => task.status === "done").length;
             const percent = projectTasks.length ? Math.round((done / projectTasks.length) * 100) : 0;
-            return <button className="project-card" key={project.id} onClick={() => setSelectedProjectId(project.id)}>
+            return <button className="project-card" key={project.id} onClick={() => { setShowProjectForm(false); setSelectedProjectId(project.id); }}>
               <div className="project-card-top"><span className={`project-status status-${project.status}`}>{label(project.status)}</span><span className="project-type">{label(project.project_type)}</span></div>
               <h3>{project.name}</h3><p>{customer?.name ?? "Client"}{customer?.company ? ` · ${customer.company}` : ""}</p>
               <div className="project-card-progress"><div><span>Task progress</span><strong>{percent}%</strong></div><div className="progress-track"><i style={{ width: `${percent}%` }}/></div></div>
