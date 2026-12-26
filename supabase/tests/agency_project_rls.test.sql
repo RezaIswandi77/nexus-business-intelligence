@@ -1,5 +1,5 @@
 begin;
-select extensions.plan(11);
+select extensions.plan(13);
 
 insert into auth.users (id, email) values
 ('00000000-0000-4000-8000-000000000101','nexus-rls-owner-a@example.invalid'),
@@ -35,6 +35,24 @@ grant insert on table pg_temp.rls_results to authenticated;
 set local role authenticated;
 
 select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000101","role":"authenticated"}',true);
+with inserted as (
+  insert into public.tasks (organization_id, project_id, title, status, completed_at)
+  values ('00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000401','Completed at insert','done','2000-01-01T00:00:00Z')
+  returning completed_at
+)
+insert into pg_temp.rls_results
+select 'task_insert_timestamp_owned', count(*)::integer from inserted
+where completed_at > '2020-01-01T00:00:00Z'::timestamptz;
+
+with inserted as (
+  insert into public.project_milestones (organization_id, project_id, title, status, completed_at)
+  values ('00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000401','Completed milestone at insert','completed','2000-01-01T00:00:00Z')
+  returning completed_at
+)
+insert into pg_temp.rls_results
+select 'milestone_insert_timestamp_owned', count(*)::integer from inserted
+where completed_at > '2020-01-01T00:00:00Z'::timestamptz;
+
 insert into pg_temp.rls_results
 select 'owner_project_visibility', count(*)::integer from public.projects;
 
@@ -115,6 +133,8 @@ select extensions.ok((select value=1 from pg_temp.rls_results where key='task_pr
 select extensions.ok((select value=0 from pg_temp.rls_results where key='viewer_task_update'), 'viewer cannot update a task even when assigned');
 select extensions.ok((select value=1 from pg_temp.rls_results where key='completion_timestamp_set'), 'database sets completed_at when a task becomes done');
 select extensions.ok((select value=1 from pg_temp.rls_results where key='completion_timestamp_cleared'), 'database clears completed_at when a task is reopened');
+select extensions.ok((select value=1 from pg_temp.rls_results where key='task_insert_timestamp_owned'), 'database owns task completion timestamps on insert');
+select extensions.ok((select value=1 from pg_temp.rls_results where key='milestone_insert_timestamp_owned'), 'database owns milestone completion timestamps on insert');
 
 select * from extensions.finish();
 rollback;
