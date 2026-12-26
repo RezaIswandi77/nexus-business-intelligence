@@ -12,13 +12,13 @@ The product name is Nexus Agency. The Supabase project ref and local CLI project
 
 ## Migration state and source of truth
 
-The connected database has **23 applied migration versions**. The repository now contains all 23 corresponding SQL files plus one additional hardening migration awaiting CI and application.
+The connected database has **24 applied migration versions**. The repository contains the same 24 SQL migration files.
 
 - `20261222051326_initial_nexus_schema.sql` is the squashed bootstrap baseline.
 - The next 18 historical compatibility files preserve version numbers from the original database history; most are no-op markers by design.
 - The later agency/security migrations are forward-only SQL.
 - The live database already contained `20261226063514_agency_project_templates`, but its SQL file was missing from Git. The migration file has been reconstructed from the live schema and restored to the repository so clean resets can create the same tables, constraints, policies, grants, triggers, and template RPC.
-- `20261226090000_harden_task_updates_and_template_rpc.sql` is a new pending migration. It is not yet part of the connected production database.
+- `20261226112706_harden_task_updates_and_template_rpc.sql` has been applied to the connected project. It restricts assignee task edits, makes task/milestone completion timestamps database-owned, and revokes authenticated execution of the unused privileged template RPC.
 
 Do not edit the squashed baseline for ordinary feature work. Do not rewrite applied migration history. Every future schema change must be forward-only, reviewed, tested on a clean local reset, and committed as the exact SQL applied to the target database.
 
@@ -49,8 +49,9 @@ Do not edit the squashed baseline for ordinary feature work. Do not rewrite appl
 | 20261226061831 | align_function_execute_grants |
 | 20261226062059 | restrict_viewer_project_actions |
 | 20261226063514 | agency_project_templates |
+| 20261226112706 | harden_task_updates_and_template_rpc |
 
-The additional repository migration `20261226090000_harden_task_updates_and_template_rpc` is pending. Check the connected migration history before applying or merging any further database change.
+`20261226112706_harden_task_updates_and_template_rpc` is now applied remotely and committed locally. Check the connected migration history before applying or merging any further database change.
 
 ## Local development
 
