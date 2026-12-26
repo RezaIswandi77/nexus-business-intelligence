@@ -35,7 +35,7 @@ export default function Dashboard() {
   const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "recovery">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -246,6 +246,14 @@ export default function Dashboard() {
     event.preventDefault();
     setLoading(true);
     try {
+      if (mode === "recovery") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+        });
+        if (error) throw error;
+        notify("Password reset link sent. Check your email.");
+        return;
+      }
       if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(), password,
@@ -546,15 +554,16 @@ export default function Dashboard() {
   if (!user) return <main className="auth-screen"><section className="auth-card">
     <div className="brand"><div className="brand-mark"><Activity size={19}/></div><span>nexus</span><span className="brand-tag">SALES INTELLIGENCE</span></div>
     <div className="eyebrow"><span className="live-dot"/> SECURE WORKSPACE ACCESS</div>
-    <h1>{mode === "signin" ? "Welcome back" : "Create your account"}</h1>
-    <p>Sign in to manage your sales pipeline and business relationships.</p>
+    <h1>{mode === "signin" ? "Welcome back" : mode === "signup" ? "Create your account" : "Reset your password"}</h1>
+    <p>{mode === "recovery" ? "Enter your account email and we’ll send you a secure password reset link." : "Sign in to manage your sales pipeline and business relationships."}</p>
     <form onSubmit={authenticate} className="auth-form">
       {mode === "signup" && <label>Full name<input required value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Your name"/></label>}
       <label>Email address<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com"/></label>
-      <label>Password<input required minLength={8} type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label>
-      <button className="primary-button auth-submit" disabled={loading}>{loading ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}</button>
+      {mode !== "recovery" && <label>Password<input required minLength={8} type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label>}
+      <button className="primary-button auth-submit" disabled={loading}>{loading ? "Please wait…" : mode === "signin" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link"}</button>
     </form>
-    <button className="auth-switch" onClick={()=>setMode(mode === "signin" ? "signup" : "signin")}>{mode === "signin" ? "New to Nexus? Create an account" : "Already registered? Sign in"}</button>
+    {mode === "signin" && <button type="button" className="auth-switch" onClick={()=>setMode("recovery")}>Forgot your password?</button>}
+    <button type="button" className="auth-switch" onClick={()=>setMode(mode === "signup" ? "signin" : "signup")}>{mode === "signup" ? "Already registered? Sign in" : mode === "recovery" ? "Back to sign in" : "New to Nexus? Create an account"}</button>
     <small className="auth-foot">Your workspace data is protected by organization-level database policies.</small>
   </section>{notice && <div className="toast"><span>{notice}</span><button onClick={()=>setNotice("")}><X size={15}/></button></div>}</main>;
 
