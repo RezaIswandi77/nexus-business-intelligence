@@ -30,11 +30,11 @@ select ok(exists(select 1 from pg_policies where schemaname='public' and tablena
 
 select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='tasks' and policyname='project members read tasks'), 'task read policy exists');
 select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='tasks' and policyname='agency managers create tasks'), 'task creation is manager-gated');
-select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='tasks' and policyname='managers or assignees update tasks'), 'task updates are manager or assignee-gated');
+select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='tasks' and policyname='managers or active assignees update tasks'), 'task updates are manager or assignee-gated');
 select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='tasks' and policyname='agency managers delete tasks'), 'task deletion is manager-gated');
 
 select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='task_comments' and policyname='project members read task comments'), 'comment read policy exists');
-select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='task_comments' and policyname='project members add task comments'), 'comment insert is member-gated');
+select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='task_comments' and policyname='team members add task comments'), 'comment insert is member-gated');
 select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='task_comments' and policyname='authors or managers update task comments'), 'comment update is author or manager-gated');
 select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='task_comments' and policyname='authors or managers delete task comments'), 'comment deletion is author or manager-gated');
 

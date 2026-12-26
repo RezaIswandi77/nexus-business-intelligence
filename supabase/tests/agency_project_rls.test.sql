@@ -1,11 +1,12 @@
 begin;
-select extensions.plan(6);
+select extensions.plan(8);
 
 insert into auth.users (id, email) values
 ('00000000-0000-4000-8000-000000000101','nexus-rls-owner-a@example.invalid'),
 ('00000000-0000-4000-8000-000000000102','nexus-rls-assignee-a@example.invalid'),
 ('00000000-0000-4000-8000-000000000103','nexus-rls-owner-b@example.invalid'),
-('00000000-0000-4000-8000-000000000104','nexus-rls-member-a@example.invalid');
+('00000000-0000-4000-8000-000000000104','nexus-rls-member-a@example.invalid'),
+('00000000-0000-4000-8000-000000000105','nexus-rls-viewer-a@example.invalid');
 
 insert into public.organizations (id,name,slug,created_by) values
 ('00000000-0000-4000-8000-000000000201','RLS Test A','nexus-rls-test-a','00000000-0000-4000-8000-000000000101'),
@@ -13,7 +14,8 @@ insert into public.organizations (id,name,slug,created_by) values
 
 insert into public.memberships (organization_id,user_id,role) values
 ('00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000102','sales'),
-('00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000104','sales');
+('00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000104','sales'),
+('00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000105','viewer');
 
 insert into public.customers (id,organization_id,name,created_by) values
 ('00000000-0000-4000-8000-000000000301','00000000-0000-4000-8000-000000000201','Client A','00000000-0000-4000-8000-000000000101'),
@@ -24,7 +26,8 @@ insert into public.projects (id,organization_id,customer_id,name,created_by) val
 ('00000000-0000-4000-8000-000000000402','00000000-0000-4000-8000-000000000202','00000000-0000-4000-8000-000000000302','Project B','00000000-0000-4000-8000-000000000103');
 
 insert into public.tasks (id,organization_id,project_id,title,assignee_id,created_by) values
-('00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000401','Assigned task','00000000-0000-4000-8000-000000000102','00000000-0000-4000-8000-000000000101');
+('00000000-0000-4000-8000-000000000501','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000401','Assigned task','00000000-0000-4000-8000-000000000102','00000000-0000-4000-8000-000000000101'),
+('00000000-0000-4000-8000-000000000502','00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000401','Viewer assigned task','00000000-0000-4000-8000-000000000105','00000000-0000-4000-8000-000000000101');
 
 create temporary table rls_results (key text primary key, value integer);
 grant insert on table pg_temp.rls_results to authenticated;
@@ -63,6 +66,25 @@ select 'project_scope_immutable', (not has_column_privilege('authenticated','pub
 insert into pg_temp.rls_results
 select 'task_project_immutable', (not has_column_privilege('authenticated','public.tasks','project_id','UPDATE'))::integer;
 
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000105","role":"authenticated"}',true);
+with changed as (
+  update public.tasks set status='done'
+  where id='00000000-0000-4000-8000-000000000502'
+  returning 1
+)
+insert into pg_temp.rls_results select 'viewer_task_update', count(*)::integer from changed;
+
+do $
+begin
+  begin
+    insert into public.task_comments (organization_id,project_id,task_id,body)
+    values ('00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000401','00000000-0000-4000-8000-000000000502','Viewer should not comment');
+    insert into pg_temp.rls_results values ('viewer_comment_insert', 0);
+  exception when insufficient_privilege then
+    insert into pg_temp.rls_results values ('viewer_comment_insert', 1);
+  end;
+end $;
+
 reset role;
 
 select extensions.ok((select value=1 from pg_temp.rls_results where key='owner_project_visibility'), 'owner sees only projects from their organization');
@@ -71,6 +93,8 @@ select extensions.ok((select value=0 from pg_temp.rls_results where key='unassig
 select extensions.ok((select value=1 from pg_temp.rls_results where key='member_comment_insert'), 'organization member can comment on a task');
 select extensions.ok((select value=1 from pg_temp.rls_results where key='project_scope_immutable'), 'project organization scope cannot be changed');
 select extensions.ok((select value=1 from pg_temp.rls_results where key='task_project_immutable'), 'task project scope cannot be changed');
+select extensions.ok((select value=0 from pg_temp.rls_results where key='viewer_task_update'), 'viewer cannot update a task even when assigned');
+select extensions.ok((select value=1 from pg_temp.rls_results where key='viewer_comment_insert'), 'viewer cannot insert task comments');
 
 select * from extensions.finish();
 rollback;
