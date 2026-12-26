@@ -10,7 +10,7 @@
 - [x] Invitation acceptance RPC checks email ownership, expiry, and status.
 - [x] RLS and private-schema helper hardening.
 - [x] Anonymous role table privileges revoked.
-- [x] 33 pgTAP assertions pass.
+- [ ] Current project-delivery pgTAP regression suite passes on the updated migration chain.
 - [x] Cross-tenant read/write, audit, invitation, and trigger smoke tests pass in rolled-back transactions.
 - [x] 18 foreign-key lookup indexes added.
 - [x] Generated Supabase TypeScript types wired into browser, server, and middleware clients.
@@ -57,19 +57,20 @@ Do not mark the project production-ready until these items have been tested and 
 The connected Supabase project is ACTIVE_HEALTHY and PostgreSQL 17.12. The live advisory scan currently reports:
 - [ ] **Leaked Password Protection Disabled** — enable in Supabase Auth security settings.
 - [ ] **Auth OTP long expiry** — reduce email OTP expiry to 900 seconds (or no more than 3,600 seconds).
+- [x] **Public template RPC security-definer warning** — authenticated and anonymous execution has been revoked because the current UI does not call this RPC.
 
 Tracking issue: https://github.com/RezaIswandi77/nexus-business-intelligence/issues/6
 
-The 22 live migration versions match the squashed baseline plus forward-only agency/security migrations. All 10 current public application tables have RLS enabled. Projects, milestones, tasks, and task comments now exist with RLS. Client portal and finance domains are not yet implemented.
+The live database currently has 24 applied migration versions, and the repository now contains matching SQL files. The previously missing `20261226063514_agency_project_templates` migration has been restored. `20261226112706_harden_task_updates_and_template_rpc` is applied: task-field authorization is enforced, task/milestone completion timestamps are database-owned, and the unused template RPC is no longer executable by API roles. RLS is enabled on the project, milestone, task, comment, and template tables. Client portal and finance domains are not implemented.
 
 ## Latest automated and preview checks
 
-- [x] Main branch quality workflow passed on commit `7ce3fa0`.
-- [x] CodeQL analysis passed on main.
-- [x] Dependabot configured for npm and GitHub Actions.
-- [x] Vercel preview build reached READY for commit `7ce3fa0`.
-- [x] Preview smoke checks returned HTTP 200 for `/`, `/reset-password`, and `/invite`.
-- [x] Preview response contained HSTS, nosniff, frame denial, Referrer-Policy, and Permissions-Policy headers.
+- [x] GitHub Actions includes dependency audit, ESLint, TypeScript, production build, local Supabase migration reset, and pgTAP tests.
+- [x] CodeQL and Dependabot workflows are configured.
+- [x] GitHub Actions passed on commit `415f235`: dependency audit, ESLint, TypeScript, production build, clean Supabase migration reset, and pgTAP.
+- [x] CodeQL security analysis passed on commit `415f235`.
+- [x] Vercel preview reached READY; `/`, `/reset-password`, and `/invite` returned HTTP 200 with HSTS, nosniff, frame denial, Referrer-Policy, and Permissions-Policy headers.
+- [ ] Verify the updated preview with authenticated owner, manager, sales, and viewer accounts.
 - [ ] Authenticated role-by-role browser tests.
 - [ ] Production Supabase Auth warnings resolved.
 - [ ] Production deployment of the new foundation.

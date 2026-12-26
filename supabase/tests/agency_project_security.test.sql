@@ -1,5 +1,5 @@
 begin;
-select plan(42);
+select plan(47);
 
 select ok((select relrowsecurity from pg_class where oid='public.projects'::regclass), 'projects has RLS enabled');
 select ok((select relrowsecurity from pg_class where oid='public.project_milestones'::regclass), 'project milestones has RLS enabled');
@@ -45,6 +45,21 @@ select ok(exists(select 1 from pg_constraint where conname='tasks_project_same_o
 select ok(exists(select 1 from pg_constraint where conname='tasks_assignee_same_org_fkey' and contype='f'), 'task assignee must belong to the same organization');
 select ok(exists(select 1 from pg_constraint where conname='tasks_parent_same_project_fkey' and contype='f'), 'subtask parent must belong to the same project');
 select ok(exists(select 1 from pg_constraint where conname='task_comments_task_same_project_fkey' and contype='f'), 'comment must belong to the same project and task');
+
+select ok(exists (
+  select 1 from pg_trigger
+  where tgrelid = 'public.tasks'::regclass
+    and tgname = 'trg_enforce_task_update_permissions'
+    and not tgisinternal
+), 'task update permission guard trigger exists');
+select ok(not has_function_privilege(
+  'authenticated',
+  'public.create_project_from_template(uuid, uuid, text, text, date, numeric, text, uuid)',
+  'EXECUTE'
+), 'unused privileged template RPC is not exposed to authenticated users');
+select ok(exists(select 1 from pg_constraint where conname='tasks_completion_timestamp_consistent'), 'task completion timestamp invariant exists');
+select ok(exists(select 1 from pg_constraint where conname='project_milestones_completion_timestamp_consistent'), 'milestone completion timestamp invariant exists');
+select ok(exists(select 1 from pg_trigger where tgrelid='public.project_milestones'::regclass and tgname='trg_enforce_milestone_completion_timestamp' and not tgisinternal), 'milestone completion timestamp trigger exists');
 
 select ok(to_regclass('public.projects_org_status_created_idx') is not null, 'project list index exists');
 select ok(to_regclass('public.project_milestones_org_project_due_idx') is not null, 'milestone due date index exists');

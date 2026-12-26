@@ -80,6 +80,14 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
     const requestId = ++workspaceRequestId.current;
     setLoading(true);
     setError(null);
+    setNotice(null);
+    setProjects([]);
+    setCustomers([]);
+    setMembers([]);
+    setTasks([]);
+    setMilestones([]);
+    setComments([]);
+    setSelectedProjectId(null);
     try {
       const data = await getProjectWorkspaceData(supabase, organizationId);
       if (requestId !== workspaceRequestId.current) return;
@@ -92,7 +100,16 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
         ? current
         : (data.projects[0]?.id ?? null));
     } catch (error) {
-      if (requestId === workspaceRequestId.current) setError(getErrorMessage(error));
+      if (requestId === workspaceRequestId.current) {
+        setProjects([]);
+        setCustomers([]);
+        setMembers([]);
+        setTasks([]);
+        setMilestones([]);
+        setComments([]);
+        setSelectedProjectId(null);
+        setError(getErrorMessage(error));
+      }
     } finally {
       if (requestId === workspaceRequestId.current) setLoading(false);
     }

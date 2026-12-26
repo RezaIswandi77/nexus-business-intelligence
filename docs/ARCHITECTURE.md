@@ -1,6 +1,6 @@
 # Nexus Agency — Architecture Notes
 
-> This document describes the currently implemented CRM/workspace foundation. Agency project delivery, client portal, and finance domains are still planned and must not be treated as implemented. It is not a substitute for reviewing source code, SQL migrations, or RLS policies.
+> This document describes the implemented CRM/workspace and initial project-delivery foundation. Client portal and finance domains remain planned. Verify source code, migrations, and RLS policies before treating any workflow as production-ready.
 
 ## System context
 
@@ -12,7 +12,8 @@ flowchart LR
     N --> DB[(PostgreSQL)]
     DB --> R[RLS policies]
     DB --> AU[Audit events]
-    N --> V[Pipeline and conversion summaries]
+    N --> P[Projects, tasks, milestones]
+    N --> V[CRM pipeline summaries]
     N --> EF[Invite Edge Function]
     EF --> A
     EF --> DB
@@ -24,11 +25,11 @@ flowchart LR
 | --- | --- |
 | Next.js application | UI, routing, workspace switching, and application workflows |
 | Supabase Auth | Email/password identity, confirmation, recovery, and session lifecycle |
-| PostgreSQL | Organizations, memberships, leads, deals, customers, activities, targets, and invitations |
+| PostgreSQL | Organizations, memberships, CRM records, projects, milestones, tasks, comments, project templates, targets, audit logs, and invitations |
 | Row Level Security | Database-enforced organization boundaries and role-based writes |
 | Private schema | Security-definer helpers that must not be exposed as public RPCs |
 | Edge Function | Authorization and email delivery for workspace invitations |
-| Audit capture | Records selected lead, deal, and customer changes |
+| Audit capture | Records selected CRM and project-delivery changes |
 | Summary queries | Pipeline and conversion indicators derived from persisted records |
 
 ## Authentication and request lifecycle
@@ -95,10 +96,11 @@ New accounts are linked through the Auth confirmation flow. Existing accounts re
 - **Identity:** profiles
 - **Tenant boundary:** organizations and memberships
 - **Sales records:** customers, leads, deals, activities, and sales targets
+- **Project delivery:** projects, milestones, tasks, task comments, project templates, and reusable task/milestone definitions
 - **Traceability:** audit logs
-- **Collaboration:** workspace invitations
+- **Collaboration:** workspace invitations; client portal access is not implemented yet
 
-Composite foreign keys prevent a lead, deal, or activity from referencing a customer or related record in a different organization.
+Composite foreign keys prevent CRM and project-delivery records from referencing related records in a different organization. The project engine also enforces same-organization project/client/assignee relationships and same-project subtask/comment relationships.
 
 ## Security model
 
@@ -106,17 +108,16 @@ Composite foreign keys prevent a lead, deal, or activity from referencing a cust
 - Anonymous API users have no direct privileges on application tables.
 - Organization membership is the tenant boundary.
 - Security-definer helpers are placed in the non-exposed `private` schema.
-- Public RPC functions are invoker-only wrappers with explicit grants.
+- Public RPC functions are reviewed individually. The template-creation SECURITY DEFINER RPC is currently unused by the UI and is scheduled to have authenticated execution revoked until its workflow is shipped.
 - The timestamp trigger function is not directly executable by API roles.
 - Browser code uses only publishable credentials; service-role keys remain server-side.
 - Generated Supabase types in `types/database.ts` keep the client schema contract aligned with the live database.
 
 ## Database tests and migrations
 
-- `supabase/tests/security.test.sql` contains 33 pgTAP assertions for function grants, anonymous access, and RLS enablement.
-- Transactional smoke tests also verified cross-tenant read/write isolation, audit triggers, invitation acceptance, and the timestamp trigger after grant revocation.
-- `20261222051326_initial_nexus_schema.sql` is the squashed bootstrap baseline.
-- Later migration files are no-op compatibility markers that preserve the 19 version numbers already applied to the live Supabase project. They are not the original historical deltas.
+- The database test suite covers anonymous access, RLS, role restrictions, same-tenant foreign keys, task update boundaries, and completion timestamp behavior.
+- The live database and repository now contain the same 24 applied migration versions. The previously missing `20261226063514_agency_project_templates.sql` has been restored, and `20261226112706_harden_task_updates_and_template_rpc.sql` enforces task/milestone completion invariants and restricts the unused template RPC.
+- `20261222051326_initial_nexus_schema.sql` is the squashed bootstrap baseline. Historical compatibility markers preserve earlier version numbers; later agency migrations are forward-only.
 - Read [supabase/README.md](../supabase/README.md) before changing migrations.
 
 ## Remaining engineering work
