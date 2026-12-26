@@ -44,7 +44,8 @@ Read the [Product Specification](docs/PRODUCT_SPEC.md), [Engineering Roadmap](do
 | Activities | CRM calls, meetings, email follow-ups, due dates, completion, and deletion |
 | Team | Member list, role changes, access removal, and invitations for new or existing accounts |
 | Analytics | Initial CRM pipeline, conversion summary, won revenue, and monthly target summaries |
-| Project delivery | Project records, milestones, tasks, task comments, task status workspace, and project templates in the database |\n| Auditability | Database audit events for selected CRM and project changes |
+| Project delivery | Project records, milestones, tasks, task comments, task status workspace, and project templates in the database |
+| Auditability | Database audit events for selected CRM and project changes |
 | Access control | Organization-scoped RLS, role checks, private-schema helpers, and revoked anonymous table access |
 
 ## ⌘ Architecture & security
@@ -136,7 +137,8 @@ Composite foreign keys keep related customer, lead, deal, and activity records i
 - [x] Initial repository/system audit
 - [ ] Incremental architecture refactoring
 - [ ] Agency CRM and client lifecycle
-- [x] Project, task, milestone, and task-comment foundation\n- [x] Project template database foundation; UI integration remains pending
+- [x] Project, task, milestone, and task-comment foundation
+- [x] Project template database foundation; UI integration remains pending
 - [ ] Team collaboration and client portal
 - [ ] Operational billing and agency intelligence
 - [ ] Integrations and automation
