@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity, ArrowUpRight, Bell, BriefcaseBusiness, CalendarDays,
   ChevronDown, Download, Filter, LayoutDashboard, LogOut, Menu,
@@ -18,7 +18,7 @@ type TeamMember = { id: string; membership_id: string; full_name: string | null;
 type AuditLog = { id: number; action: string; entity_type: string; entity_id: string | null; created_at: string };
 type ActivityItem = { id: string; type: string; title: string; description: string | null; due_at: string | null; completed_at: string | null; created_at: string };
 type SalesTarget = { id: string; target_amount: number | string; period_start: string; period_end: string };
-type Membership = { organization_id: string; role: string; organizations: { id: string; name: string; slug: string } | null };
+type Membership = { organization_id: string; role: string; created_at: string; organizations: { id: string; name: string; slug: string } | null };
 type View = "Overview" | "Leads" | "Pipeline" | "Customers" | "Analytics" | "Tasks" | "Team" | "Activity" | "Settings";
 const navItems: { label: View; icon: typeof LayoutDashboard }[] = [
   { label: "Overview", icon: LayoutDashboard }, { label: "Leads", icon: Users },
@@ -40,6 +40,10 @@ export default function Dashboard() {
   const [fullName, setFullName] = useState("");
   const [orgName, setOrgName] = useState("");
   const [organization, setOrganization] = useState<{ id: string; name: string; role: string } | null>(null);
+  const [workspaces, setWorkspaces] = useState<{ id: string; name: string; role: string }[]>([]);
+  const [showWorkspaceMenu, setShowWorkspaceMenu] = useState(false);
+  const activeWorkspaceIdRef = useRef<string | null>(null);
+  const workspaceLoadIdRef = useRef(0);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -102,18 +106,36 @@ export default function Dashboard() {
     notify(`Exported ${rows.length} records.`);
   }
 
-  const loadWorkspace = useCallback(async (uid: string) => {
+  const loadWorkspace = useCallback(async (uid: string, preferredWorkspaceId?: string) => {
+    const loadId = ++workspaceLoadIdRef.current;
     setLoading(true);
     try {
       const { data: memberships, error: membershipError } = await supabase
         .from("memberships")
-        .select("organization_id, role, organizations(id, name, slug)")
+        .select("organization_id, role, created_at, organizations(id, name, slug)")
         .eq("user_id", uid)
-        .limit(1);
+        .order("created_at", { ascending: true });
       if (membershipError) throw membershipError;
-      const membership = (memberships as unknown as Membership[] | null)?.[0];
+      if (loadId !== workspaceLoadIdRef.current) return;
+
+      const membershipRows = (memberships ?? []) as unknown as Membership[];
+      const availableWorkspaces = membershipRows
+        .filter((membership) => membership.organizations)
+        .map((membership) => ({
+          id: membership.organization_id,
+          name: membership.organizations!.name,
+          role: membership.role,
+        }));
+      setWorkspaces(availableWorkspaces);
+
+      const selectedWorkspaceId = preferredWorkspaceId ?? activeWorkspaceIdRef.current;
+      const membership = membershipRows.find((item) => item.organization_id === selectedWorkspaceId && item.organizations)
+        ?? membershipRows.find((item) => item.organizations);
+
       if (!membership?.organizations) {
+        activeWorkspaceIdRef.current = null;
         setOrganization(null);
+        setWorkspaceName("");
         setLeads([]);
         setDeals([]);
         setCustomers([]);
@@ -123,7 +145,9 @@ export default function Dashboard() {
         setSalesTarget(null);
         return;
       }
+
       const org = { id: membership.organization_id, name: membership.organizations.name, role: membership.role };
+      activeWorkspaceIdRef.current = org.id;
       setOrganization(org);
       setWorkspaceName(org.name);
       const today = new Date();
@@ -163,11 +187,12 @@ export default function Dashboard() {
       setActivities((activityResult.data ?? []) as ActivityItem[]);
       const currentTarget = ((targetResult.data ?? []) as SalesTarget[])[0] ?? null;
       setSalesTarget(currentTarget);
+      if (loadId !== workspaceLoadIdRef.current) return;
       setTargetAmount(String(currentTarget?.target_amount ?? 0));
     } catch (error) {
-      notify(friendlyError(error));
+      if (loadId === workspaceLoadIdRef.current) notify(friendlyError(error));
     } finally {
-      setLoading(false);
+      if (loadId === workspaceLoadIdRef.current) setLoading(false);
     }
   }, [supabase]);
 
@@ -190,7 +215,15 @@ export default function Dashboard() {
       const nextUser = session?.user ? { id: session.user.id, email: session.user.email ?? undefined } : null;
       setUser(nextUser);
       if (nextUser) void loadWorkspace(nextUser.id);
-      else { setOrganization(null); setLeads([]); setDeals([]); setCustomers([]); setTeamMembers([]); setAuditLogs([]); }
+      else {
+        workspaceLoadIdRef.current += 1;
+        activeWorkspaceIdRef.current = null;
+        setOrganization(null);
+        setWorkspaces([]);
+        setWorkspaceName("");
+        setShowWorkspaceMenu(false);
+        setLeads([]); setDeals([]); setCustomers([]); setTeamMembers([]); setAuditLogs([]); setActivities([]); setSalesTarget(null);
+      }
     });
     return () => { alive = false; subscription.unsubscribe(); };
   }, [supabase, loadWorkspace]);
@@ -225,9 +258,9 @@ export default function Dashboard() {
     try {
       const name = orgName.trim();
       const slug = name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") + "-" + user.id.slice(0, 6);
-      const { error } = await supabase.from("organizations").insert({ name, slug, created_by: user.id });
+      const { data, error } = await supabase.from("organizations").insert({ name, slug, created_by: user.id }).select("id").single();
       if (error) throw error;
-      await loadWorkspace(user.id);
+      await loadWorkspace(user.id, data.id);
       notify("Workspace created.");
     } catch (error) { notify(friendlyError(error)); }
     finally { setLoading(false); }
@@ -522,7 +555,21 @@ export default function Dashboard() {
   return <main className="app-shell">
     <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
       <div className="brand"><div className="brand-mark"><Activity size={19}/></div><span>nexus</span><span className="brand-tag">BETA</span></div>
-      <div className="workspace-switch"><div className="workspace-avatar">{organization.name.slice(0,1).toUpperCase()}</div><div><strong>{organization.name}</strong><small>{organization.role} workspace</small></div><ChevronDown size={15}/></div>
+      <div className="workspace-switch-wrap">
+        <button type="button" className="workspace-switch" aria-label="Switch workspace" aria-expanded={showWorkspaceMenu} onClick={() => setShowWorkspaceMenu((open) => !open)}>
+          <div className="workspace-avatar">{organization.name.slice(0,1).toUpperCase()}</div>
+          <div><strong>{organization.name}</strong><small>{organization.role} workspace</small></div>
+          <ChevronDown size={15}/>
+        </button>
+        {showWorkspaceMenu && <div className="workspace-menu" role="menu">
+          {workspaces.map((workspace) => <button type="button" role="menuitem" key={workspace.id} aria-current={workspace.id === organization.id ? "true" : undefined} onClick={() => {
+            setShowWorkspaceMenu(false);
+            if (user && workspace.id !== organization.id) void loadWorkspace(user.id, workspace.id);
+          }}>
+            <span>{workspace.name}</span><small>{workspace.role}</small>
+          </button>)}
+        </div>}
+      </div>
       <div className="nav-label">WORKSPACE</div><nav className="main-nav">
         {navItems.map(({label,icon:Icon})=><button key={label} className={activeNav===label?"nav-item active":"nav-item"} onClick={()=>{setActiveNav(label);setMobileNav(false);}}><Icon size={18}/><span>{label}</span>{label==="Leads"&&<em>{leads.length}</em>}</button>)}
       </nav>
