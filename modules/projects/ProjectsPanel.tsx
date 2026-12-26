@@ -344,6 +344,7 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
                 <input required maxLength={200} value={taskForm.title} onChange={(event) => setTaskForm((form) => ({ ...form, title: event.target.value }))} placeholder="Add a task…"/>
                 <select aria-label="Task priority" value={taskForm.priority} onChange={(event) => setTaskForm((form) => ({ ...form, priority: event.target.value }))}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select>
                 <select aria-label="Assign task" value={taskForm.assignee_id} onChange={(event) => setTaskForm((form) => ({ ...form, assignee_id: event.target.value }))}><option value="">Unassigned</option>{members.filter((member) => member.role !== "viewer").map((member) => <option key={member.user_id} value={member.user_id}>{member.full_name || member.user_id.slice(0, 8)}</option>)}</select>
+                <input type="datetime-local" aria-label="Task deadline" value={taskForm.due_at} onChange={(event) => setTaskForm((form) => ({ ...form, due_at: event.target.value }))}/>
                 <button className="primary-button" disabled={saving}><Plus size={14}/></button>
               </form>}
               {detailLoading ? <div className="projects-loading">Loading tasks…</div> : selectedTasks.length ? <div className="project-task-list">
