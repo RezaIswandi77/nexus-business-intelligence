@@ -1,9 +1,10 @@
 # ◈ Nexus Agency
 
 <p align="center">
-  <strong>Run your agency's client relationships and project delivery from one place.</strong><br/>
-  An evolving multi-tenant agency operations platform for digital, web-development, and marketing agencies with 2–15 team members.
+  A work in progress: an operations platform for small digital, web-development, and marketing agencies.
 </p>
+
+Nexus started with the CRM side of agency work: keeping track of leads, customers, deals, follow-ups, and team access. The longer-term plan is to connect those workflows with project delivery and agency operations, but those parts are not all implemented yet.
 
 <p align="center">
   <a href="https://nexus-business-intelligence-weld.vercel.app">Live app</a> ·
@@ -156,6 +157,6 @@ Nexus is deployed, but it is not yet production-ready. Before using real custome
 
 ## About the build
 
-Nexus is an exploration of practical business software engineering: multi-tenant data modeling, authentication, database-enforced authorization, team governance, and turning operational records into useful summaries.
+I am building Nexus to work through the engineering problems behind a multi-tenant business application: data separation between organizations, authentication, database-level access control, team roles, and useful summaries from operational data.
 
 Built by **Reza Iswandi**.
