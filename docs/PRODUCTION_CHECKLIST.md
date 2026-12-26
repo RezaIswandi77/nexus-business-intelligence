@@ -67,7 +67,9 @@ The live database currently has 24 applied migration versions, and the repositor
 
 - [x] GitHub Actions includes dependency audit, ESLint, TypeScript, production build, local Supabase migration reset, and pgTAP tests.
 - [x] CodeQL and Dependabot workflows are configured.
-- [ ] Re-run all checks against the current task-hardening commit before merge.
+- [x] GitHub Actions passed on commit `415f235`: dependency audit, ESLint, TypeScript, production build, clean Supabase migration reset, and pgTAP.
+- [x] CodeQL security analysis passed on commit `415f235`.
+- [x] Vercel preview reached READY; `/`, `/reset-password`, and `/invite` returned HTTP 200 with HSTS, nosniff, frame denial, Referrer-Policy, and Permissions-Policy headers.
 - [ ] Verify the updated preview with authenticated owner, manager, sales, and viewer accounts.
 - [ ] Authenticated role-by-role browser tests.
 - [ ] Production Supabase Auth warnings resolved.
