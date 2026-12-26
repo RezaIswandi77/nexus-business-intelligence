@@ -59,6 +59,7 @@ export function TasksOverview({ organizationId, role }: { organizationId: string
       return true;
     })
     .sort((a, b) => {
+      if (!a.due_at && !b.due_at) return 0;
       if (!a.due_at) return 1;
       if (!b.due_at) return -1;
       return new Date(a.due_at).getTime() - new Date(b.due_at).getTime();
@@ -90,16 +91,16 @@ export function TasksOverview({ organizationId, role }: { organizationId: string
 
   return (
     <section className="projects-panel" style={{ display: "grid", gap: 16 }}>
-      <div className="metrics-grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))" }}>
-        <article className="metric-card"><div className="metric-top"><span>Open tasks</span><Circle size={17} /></div><div className="metric-value">{counts.open}</div><div className="metric-foot">Across all projects</div></article>
-        <article className="metric-card"><div className="metric-top"><span>Assigned to me</span><CheckCircle2 size={17} /></div><div className="metric-value">{counts.mine}</div><div className="metric-foot">Still in progress</div></article>
-        <article className="metric-card"><div className="metric-top"><span>Overdue</span><CalendarClock size={17} /></div><div className="metric-value">{counts.overdue}</div><div className="metric-foot">Past due date, not completed</div></article>
-        <article className="metric-card"><div className="metric-top"><span>Completed</span><CheckCircle2 size={17} /></div><div className="metric-value">{counts.done}</div><div className="metric-foot">Completed project tasks</div></article>
+      <div className="metrics-grid task-metrics">
+        <article className="metric-card"><div className="metric-top"><span>Open tasks</span><span className="task-metric-icon task-icon-purple"><Circle size={17} /></span></div><div className="metric-value">{counts.open}</div><div className="metric-foot">Across all projects</div></article>
+        <article className="metric-card"><div className="metric-top"><span>Assigned to me</span><span className="task-metric-icon task-icon-blue"><CheckCircle2 size={17} /></span></div><div className="metric-value">{counts.mine}</div><div className="metric-foot">Still in progress</div></article>
+        <article className="metric-card"><div className="metric-top"><span>Overdue</span><span className="task-metric-icon task-icon-orange"><CalendarClock size={17} /></span></div><div className="metric-value">{counts.overdue}</div><div className="metric-foot">Past due date, not completed</div></article>
+        <article className="metric-card"><div className="metric-top"><span>Completed</span><span className="task-metric-icon task-icon-green"><CheckCircle2 size={17} /></span></div><div className="metric-value">{counts.done}</div><div className="metric-foot">Completed project tasks</div></article>
       </div>
 
-      <section className="panel leads-panel">
+      <section className="panel leads-panel task-list-panel">
         <div className="panel-heading">
-          <div><h2>Project task list</h2><p>See and update work across every project in this workspace.</p></div>
+          <div><div className="task-section-kicker">DELIVERY MANAGEMENT</div><h2>All project tasks</h2><p>Review ownership, deadlines, and progress in one place.</p></div>
           <button type="button" className="secondary-button" onClick={() => void load()} disabled={loading}>Refresh</button>
         </div>
         <div className="table-toolbar" style={{ flexWrap: "wrap" }}>
@@ -120,15 +121,15 @@ export function TasksOverview({ organizationId, role }: { organizationId: string
                   <td><strong>{task.title}</strong>{overdue && <small style={{ display: "block", color: "#b42318" }}>Overdue</small>}</td>
                   <td>{projectNames.get(task.project_id) ?? "Project unavailable"}</td>
                   <td>{task.assignee_id ? memberNames.get(task.assignee_id) ?? "Unknown member" : "Unassigned"}</td>
-                  <td><span className="status-pill" style={{ textTransform: "capitalize" }}>{label(task.priority)}</span></td>
+                  <td><span className={`task-priority priority-${task.priority}`}>{label(task.priority)}</span></td>
                   <td>{task.due_at ? formatDate(task.due_at) : "No deadline"}</td>
-                  <td><select className="inline-status" aria-label={`Status for ${task.title}`} value={task.status} disabled={!canUpdate || savingTaskId === task.id} onChange={(event) => void changeStatus(task, event.target.value as TaskStatus)}>{statuses.map((status) => <option key={status} value={status}>{label(status)}</option>)}</select></td>
+                  <td><select className={`inline-status task-status-select status-${task.status}`} aria-label={`Status for ${task.title}`} value={task.status} disabled={!canUpdate || savingTaskId === task.id} onChange={(event) => void changeStatus(task, event.target.value as TaskStatus)}>{statuses.map((status) => <option key={status} value={status}>{label(status)}</option>)}</select></td>
                 </tr>;
               })}
             </tbody>
           </table>
           {!loading && visibleTasks.length === 0 && <div className="empty-state">{tasks.length === 0 ? "No project tasks yet. Create tasks from a project workspace." : "No tasks match this filter."}</div>}
-          {loading && <div className="empty-state">Loading project tasks…</div>}
+          {loading && <div className="empty-state task-loading">Loading project tasks…</div>}
         </div>
         <div className="table-footer"><span>Showing <strong>{visibleTasks.length}</strong> of <strong>{tasks.length}</strong> tasks</span><span>{canManageAll ? "Project managers can update all tasks." : "You can update tasks assigned to you."}</span></div>
       </section>
