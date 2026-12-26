@@ -10,7 +10,7 @@ This is a point-in-time record of the repository and connected Supabase project.
 - Supabase project ref: `dbvnoanvupmgqkolffqt`
 - Supabase status: `ACTIVE_HEALTHY`
 - Database engine: PostgreSQL 17.12
-- Live migration history: 23 applied versions
+- Live migration history: 23 applied versions at initial inspection; 24 after the remediation migration was applied.
 
 ## Confirmed findings
 
