@@ -1,1 +1,1018 @@
-{"types":"export type Json =\n  | string\n  | number\n  | boolean\n  | null\n  | { [key: string]: Json | undefined }\n  | Json[]\n\nexport type Database = {\n  // Allows to automatically instantiate createClient with right options\n  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)\n  __InternalSupabase: {\n    PostgrestVersion: \"17.2\"\n  }\n  public: {\n    Tables: {\n      activities: {\n        Row: {\n          completed_at: string | null\n          created_at: string\n          created_by: string\n          customer_id: string | null\n          deal_id: string | null\n          description: string | null\n          due_at: string | null\n          id: string\n          lead_id: string | null\n          organization_id: string\n          title: string\n          type: string\n        }\n        ComputedFields: never\n        Insert: {\n          completed_at?: string | null\n          created_at?: string\n          created_by?: string\n          customer_id?: string | null\n          deal_id?: string | null\n          description?: string | null\n          due_at?: string | null\n          id?: string\n          lead_id?: string | null\n          organization_id: string\n          title: string\n          type: string\n        }\n        Update: {\n          completed_at?: string | null\n          created_at?: string\n          created_by?: string\n          customer_id?: string | null\n          deal_id?: string | null\n          description?: string | null\n          due_at?: string | null\n          id?: string\n          lead_id?: string | null\n          organization_id?: string\n          title?: string\n          type?: string\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"activities_customer_same_org_fkey\"\n            columns: [\"customer_id\", \"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"customers\"\n            referencedColumns: [\"id\", \"organization_id\"]\n          },\n          {\n            foreignKeyName: \"activities_deal_same_org_fkey\"\n            columns: [\"deal_id\", \"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"deals\"\n            referencedColumns: [\"id\", \"organization_id\"]\n          },\n          {\n            foreignKeyName: \"activities_lead_same_org_fkey\"\n            columns: [\"lead_id\", \"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"leads\"\n            referencedColumns: [\"id\", \"organization_id\"]\n          },\n          {\n            foreignKeyName: \"activities_organization_id_fkey\"\n            columns: [\"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"organizations\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n      audit_logs: {\n        Row: {\n          action: string\n          actor_id: string | null\n          after_data: Json | null\n          before_data: Json | null\n          created_at: string\n          entity_id: string | null\n          entity_type: string\n          id: number\n          organization_id: string\n        }\n        ComputedFields: never\n        Insert: {\n          action: string\n          actor_id?: string | null\n          after_data?: Json | null\n          before_data?: Json | null\n          created_at?: string\n          entity_id?: string | null\n          entity_type: string\n          id?: never\n          organization_id: string\n        }\n        Update: {\n          action?: string\n          actor_id?: string | null\n          after_data?: Json | null\n          before_data?: Json | null\n          created_at?: string\n          entity_id?: string | null\n          entity_type?: string\n          id?: never\n          organization_id?: string\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"audit_logs_organization_id_fkey\"\n            columns: [\"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"organizations\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n      customers: {\n        Row: {\n          company: string | null\n          created_at: string\n          created_by: string\n          email: string | null\n          id: string\n          name: string\n          notes: string | null\n          organization_id: string\n          phone: string | null\n          status: string\n          updated_at: string\n        }\n        ComputedFields: never\n        Insert: {\n          company?: string | null\n          created_at?: string\n          created_by?: string\n          email?: string | null\n          id?: string\n          name: string\n          notes?: string | null\n          organization_id: string\n          phone?: string | null\n          status?: string\n          updated_at?: string\n        }\n        Update: {\n          company?: string | null\n          created_at?: string\n          created_by?: string\n          email?: string | null\n          id?: string\n          name?: string\n          notes?: string | null\n          organization_id?: string\n          phone?: string | null\n          status?: string\n          updated_at?: string\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"customers_organization_id_fkey\"\n            columns: [\"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"organizations\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n      deals: {\n        Row: {\n          created_at: string\n          created_by: string\n          customer_id: string | null\n          expected_close_date: string | null\n          id: string\n          lead_id: string | null\n          organization_id: string\n          owner_id: string | null\n          probability: number\n          stage: string\n          title: string\n          updated_at: string\n          value: number\n        }\n        ComputedFields: never\n        Insert: {\n          created_at?: string\n          created_by?: string\n          customer_id?: string | null\n          expected_close_date?: string | null\n          id?: string\n          lead_id?: string | null\n          organization_id: string\n          owner_id?: string | null\n          probability?: number\n          stage?: string\n          title: string\n          updated_at?: string\n          value?: number\n        }\n        Update: {\n          created_at?: string\n          created_by?: string\n          customer_id?: string | null\n          expected_close_date?: string | null\n          id?: string\n          lead_id?: string | null\n          organization_id?: string\n          owner_id?: string | null\n          probability?: number\n          stage?: string\n          title?: string\n          updated_at?: string\n          value?: number\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"deals_customer_same_org_fkey\"\n            columns: [\"customer_id\", \"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"customers\"\n            referencedColumns: [\"id\", \"organization_id\"]\n          },\n          {\n            foreignKeyName: \"deals_lead_same_org_fkey\"\n            columns: [\"lead_id\", \"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"leads\"\n            referencedColumns: [\"id\", \"organization_id\"]\n          },\n          {\n            foreignKeyName: \"deals_organization_id_fkey\"\n            columns: [\"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"organizations\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n      leads: {\n        Row: {\n          assigned_to: string | null\n          company: string | null\n          created_at: string\n          created_by: string\n          customer_id: string | null\n          email: string | null\n          estimated_value: number\n          id: string\n          name: string\n          organization_id: string\n          phone: string | null\n          source: string\n          status: string\n          updated_at: string\n        }\n        ComputedFields: never\n        Insert: {\n          assigned_to?: string | null\n          company?: string | null\n          created_at?: string\n          created_by?: string\n          customer_id?: string | null\n          email?: string | null\n          estimated_value?: number\n          id?: string\n          name: string\n          organization_id: string\n          phone?: string | null\n          source?: string\n          status?: string\n          updated_at?: string\n        }\n        Update: {\n          assigned_to?: string | null\n          company?: string | null\n          created_at?: string\n          created_by?: string\n          customer_id?: string | null\n          email?: string | null\n          estimated_value?: number\n          id?: string\n          name?: string\n          organization_id?: string\n          phone?: string | null\n          source?: string\n          status?: string\n          updated_at?: string\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"leads_customer_same_org_fkey\"\n            columns: [\"customer_id\", \"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"customers\"\n            referencedColumns: [\"id\", \"organization_id\"]\n          },\n          {\n            foreignKeyName: \"leads_organization_id_fkey\"\n            columns: [\"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"organizations\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n      memberships: {\n        Row: {\n          created_at: string\n          id: string\n          organization_id: string\n          role: Database[\"public\"][\"Enums\"][\"member_role\"]\n          user_id: string\n        }\n        ComputedFields: never\n        Insert: {\n          created_at?: string\n          id?: string\n          organization_id: string\n          role?: Database[\"public\"][\"Enums\"][\"member_role\"]\n          user_id: string\n        }\n        Update: {\n          created_at?: string\n          id?: string\n          organization_id?: string\n          role?: Database[\"public\"][\"Enums\"][\"member_role\"]\n          user_id?: string\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"memberships_organization_id_fkey\"\n            columns: [\"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"organizations\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n      organizations: {\n        Row: {\n          created_at: string\n          created_by: string\n          id: string\n          name: string\n          slug: string\n          updated_at: string\n        }\n        ComputedFields: never\n        Insert: {\n          created_at?: string\n          created_by: string\n          id?: string\n          name: string\n          slug: string\n          updated_at?: string\n        }\n        Update: {\n          created_at?: string\n          created_by?: string\n          id?: string\n          name?: string\n          slug?: string\n          updated_at?: string\n        }\n        Relationships: []\n      }\n      profiles: {\n        Row: {\n          avatar_url: string | null\n          created_at: string\n          full_name: string | null\n          id: string\n          updated_at: string\n        }\n        ComputedFields: never\n        Insert: {\n          avatar_url?: string | null\n          created_at?: string\n          full_name?: string | null\n          id: string\n          updated_at?: string\n        }\n        Update: {\n          avatar_url?: string | null\n          created_at?: string\n          full_name?: string | null\n          id?: string\n          updated_at?: string\n        }\n        Relationships: []\n      }\n      project_milestones: {\n        Row: {\n          completed_at: string | null\n          created_at: string\n          created_by: string\n          description: string | null\n          due_date: string | null\n          id: string\n          organization_id: string\n          project_id: string\n          status: string\n          title: string\n          updated_at: string\n        }\n        ComputedFields: never\n        Insert: {\n          completed_at?: string | null\n          created_at?: string\n          created_by?: string\n          description?: string | null\n          due_date?: string | null\n          id?: string\n          organization_id: string\n          project_id: string\n          status?: string\n          title: string\n          updated_at?: string\n        }\n        Update: {\n          completed_at?: string | null\n          created_at?: string\n          created_by?: string\n          description?: string | null\n          due_date?: string | null\n          id?: string\n          organization_id?: string\n          project_id?: string\n          status?: string\n          title?: string\n          updated_at?: string\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"project_milestones_project_same_org_fkey\"\n            columns: [\"project_id\", \"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"projects\"\n            referencedColumns: [\"id\", \"organization_id\"]\n          },\n        ]\n      }\n      project_template_tasks: {\n        Row: {\n          created_at: string\n          description: string | null\n          due_offset_days: number | null\n          id: string\n          item_type: string\n          organization_id: string\n          priority: string\n          sort_order: number\n          template_id: string\n          title: string\n          updated_at: string\n        }\n        ComputedFields: never\n        Insert: {\n          created_at?: string\n          description?: string | null\n          due_offset_days?: number | null\n          id?: string\n          item_type?: string\n          organization_id: string\n          priority?: string\n          sort_order?: number\n          template_id: string\n          title: string\n          updated_at?: string\n        }\n        Update: {\n          created_at?: string\n          description?: string | null\n          due_offset_days?: number | null\n          id?: string\n          item_type?: string\n          organization_id?: string\n          priority?: string\n          sort_order?: number\n          template_id?: string\n          title?: string\n          updated_at?: string\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"project_template_tasks_template_same_org_fkey\"\n            columns: [\"template_id\", \"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"project_templates\"\n            referencedColumns: [\"id\", \"organization_id\"]\n          },\n        ]\n      }\n      project_templates: {\n        Row: {\n          category: string\n          created_at: string\n          created_by: string\n          description: string | null\n          id: string\n          is_archived: boolean\n          is_default: boolean\n          name: string\n          organization_id: string\n          project_type: string\n          updated_at: string\n        }\n        ComputedFields: never\n        Insert: {\n          category: string\n          created_at?: string\n          created_by?: string\n          description?: string | null\n          id?: string\n          is_archived?: boolean\n          is_default?: boolean\n          name: string\n          organization_id: string\n          project_type: string\n          updated_at?: string\n        }\n        Update: {\n          category?: string\n          created_at?: string\n          created_by?: string\n          description?: string | null\n          id?: string\n          is_archived?: boolean\n          is_default?: boolean\n          name?: string\n          organization_id?: string\n          project_type?: string\n          updated_at?: string\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"project_templates_organization_id_fkey\"\n            columns: [\"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"organizations\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n      projects: {\n        Row: {\n          budget: number\n          created_at: string\n          created_by: string\n          currency: string\n          customer_id: string\n          description: string | null\n          due_date: string | null\n          id: string\n          name: string\n          organization_id: string\n          project_manager_id: string | null\n          project_type: string\n          source_template_id: string | null\n          start_date: string | null\n          status: string\n          updated_at: string\n        }\n        ComputedFields: never\n        Insert: {\n          budget?: number\n          created_at?: string\n          created_by?: string\n          currency?: string\n          customer_id: string\n          description?: string | null\n          due_date?: string | null\n          id?: string\n          name: string\n          organization_id: string\n          project_manager_id?: string | null\n          project_type?: string\n          source_template_id?: string | null\n          start_date?: string | null\n          status?: string\n          updated_at?: string\n        }\n        Update: {\n          budget?: number\n          created_at?: string\n          created_by?: string\n          currency?: string\n          customer_id?: string\n          description?: string | null\n          due_date?: string | null\n          id?: string\n          name?: string\n          organization_id?: string\n          project_manager_id?: string | null\n          project_type?: string\n          source_template_id?: string | null\n          start_date?: string | null\n          status?: string\n          updated_at?: string\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"projects_customer_same_org_fkey\"\n            columns: [\"customer_id\", \"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"customers\"\n            referencedColumns: [\"id\", \"organization_id\"]\n          },\n          {\n            foreignKeyName: \"projects_manager_same_org_fkey\"\n            columns: [\"organization_id\", \"project_manager_id\"]\n            isOneToOne: false\n            referencedRelation: \"memberships\"\n            referencedColumns: [\"organization_id\", \"user_id\"]\n          },\n          {\n            foreignKeyName: \"projects_organization_id_fkey\"\n            columns: [\"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"organizations\"\n            referencedColumns: [\"id\"]\n          },\n          {\n            foreignKeyName: \"projects_source_template_same_org_fkey\"\n            columns: [\"source_template_id\", \"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"project_templates\"\n            referencedColumns: [\"id\", \"organization_id\"]\n          },\n        ]\n      }\n      sales_targets: {\n        Row: {\n          created_at: string\n          id: string\n          organization_id: string\n          period_end: string\n          period_start: string\n          target_amount: number\n          user_id: string | null\n        }\n        ComputedFields: never\n        Insert: {\n          created_at?: string\n          id?: string\n          organization_id: string\n          period_end: string\n          period_start: string\n          target_amount: number\n          user_id?: string | null\n        }\n        Update: {\n          created_at?: string\n          id?: string\n          organization_id?: string\n          period_end?: string\n          period_start?: string\n          target_amount?: number\n          user_id?: string | null\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"sales_targets_organization_id_fkey\"\n            columns: [\"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"organizations\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n      task_comments: {\n        Row: {\n          body: string\n          created_at: string\n          created_by: string\n          id: string\n          organization_id: string\n          project_id: string\n          task_id: string\n          updated_at: string\n        }\n        ComputedFields: never\n        Insert: {\n          body: string\n          created_at?: string\n          created_by?: string\n          id?: string\n          organization_id: string\n          project_id: string\n          task_id: string\n          updated_at?: string\n        }\n        Update: {\n          body?: string\n          created_at?: string\n          created_by?: string\n          id?: string\n          organization_id?: string\n          project_id?: string\n          task_id?: string\n          updated_at?: string\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"task_comments_task_same_project_fkey\"\n            columns: [\"task_id\", \"organization_id\", \"project_id\"]\n            isOneToOne: false\n            referencedRelation: \"tasks\"\n            referencedColumns: [\"id\", \"organization_id\", \"project_id\"]\n          },\n        ]\n      }\n      tasks: {\n        Row: {\n          assignee_id: string | null\n          completed_at: string | null\n          created_at: string\n          created_by: string\n          description: string | null\n          due_at: string | null\n          id: string\n          organization_id: string\n          parent_task_id: string | null\n          priority: string\n          project_id: string\n          status: string\n          title: string\n          updated_at: string\n        }\n        ComputedFields: never\n        Insert: {\n          assignee_id?: string | null\n          completed_at?: string | null\n          created_at?: string\n          created_by?: string\n          description?: string | null\n          due_at?: string | null\n          id?: string\n          organization_id: string\n          parent_task_id?: string | null\n          priority?: string\n          project_id: string\n          status?: string\n          title: string\n          updated_at?: string\n        }\n        Update: {\n          assignee_id?: string | null\n          completed_at?: string | null\n          created_at?: string\n          created_by?: string\n          description?: string | null\n          due_at?: string | null\n          id?: string\n          organization_id?: string\n          parent_task_id?: string | null\n          priority?: string\n          project_id?: string\n          status?: string\n          title?: string\n          updated_at?: string\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"tasks_assignee_same_org_fkey\"\n            columns: [\"organization_id\", \"assignee_id\"]\n            isOneToOne: false\n            referencedRelation: \"memberships\"\n            referencedColumns: [\"organization_id\", \"user_id\"]\n          },\n          {\n            foreignKeyName: \"tasks_parent_same_project_fkey\"\n            columns: [\"parent_task_id\", \"organization_id\", \"project_id\"]\n            isOneToOne: false\n            referencedRelation: \"tasks\"\n            referencedColumns: [\"id\", \"organization_id\", \"project_id\"]\n          },\n          {\n            foreignKeyName: \"tasks_project_same_org_fkey\"\n            columns: [\"project_id\", \"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"projects\"\n            referencedColumns: [\"id\", \"organization_id\"]\n          },\n        ]\n      }\n      workspace_invitations: {\n        Row: {\n          accepted_at: string | null\n          auth_user_id: string | null\n          created_at: string\n          email: string\n          expires_at: string\n          id: string\n          invited_by: string\n          organization_id: string\n          role: Database[\"public\"][\"Enums\"][\"member_role\"]\n          status: string\n        }\n        ComputedFields: never\n        Insert: {\n          accepted_at?: string | null\n          auth_user_id?: string | null\n          created_at?: string\n          email: string\n          expires_at?: string\n          id?: string\n          invited_by: string\n          organization_id: string\n          role?: Database[\"public\"][\"Enums\"][\"member_role\"]\n          status?: string\n        }\n        Update: {\n          accepted_at?: string | null\n          auth_user_id?: string | null\n          created_at?: string\n          email?: string\n          expires_at?: string\n          id?: string\n          invited_by?: string\n          organization_id?: string\n          role?: Database[\"public\"][\"Enums\"][\"member_role\"]\n          status?: string\n        }\n        Relationships: [\n          {\n            foreignKeyName: \"workspace_invitations_organization_id_fkey\"\n            columns: [\"organization_id\"]\n            isOneToOne: false\n            referencedRelation: \"organizations\"\n            referencedColumns: [\"id\"]\n          },\n        ]\n      }\n    }\n    Views: {\n      [_ in never]: never\n    }\n    Functions: {\n      accept_workspace_invitation: {\n        Args: { p_invitation_id: string }\n        Returns: undefined\n      }\n      create_project_from_template: {\n        Args: {\n          p_budget?: number\n          p_currency?: string\n          p_customer_id: string\n          p_description?: string\n          p_due_date?: string\n          p_name: string\n          p_project_manager_id?: string\n          p_template_id: string\n        }\n        Returns: string\n      }\n      manage_workspace_member: {\n        Args: {\n          p_action: string\n          p_membership_id: string\n          p_role?: Database[\"public\"][\"Enums\"][\"member_role\"]\n        }\n        Returns: undefined\n      }\n    }\n    Enums: {\n      member_role: \"owner\" | \"admin\" | \"manager\" | \"sales\" | \"viewer\"\n    }\n    CompositeTypes: {\n      [_ in never]: never\n    }\n  }\n}\n\ntype DatabaseWithoutInternals = Omit<Database, \"__InternalSupabase\">\n\ntype DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, \"public\">]\n\nexport type Tables<\n  DefaultSchemaTableNameOrOptions extends\n    | keyof (DefaultSchema[\"Tables\"] & DefaultSchema[\"Views\"])\n    | { schema: keyof DatabaseWithoutInternals },\n  TableName extends (DefaultSchemaTableNameOrOptions extends {\n    schema: keyof DatabaseWithoutInternals\n  }\n    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions[\"schema\"]][\"Tables\"] &\n        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions[\"schema\"]][\"Views\"])\n    : never) = never,\n> = DefaultSchemaTableNameOrOptions extends {\n  schema: keyof DatabaseWithoutInternals\n}\n  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions[\"schema\"]][\"Tables\"] &\n      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions[\"schema\"]][\"Views\"])[TableName] extends {\n      Row: infer R\n    }\n    ? R\n    : never\n  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema[\"Tables\"] &\n        DefaultSchema[\"Views\"])\n    ? (DefaultSchema[\"Tables\"] &\n        DefaultSchema[\"Views\"])[DefaultSchemaTableNameOrOptions] extends {\n        Row: infer R\n      }\n      ? R\n      : never\n    : never\n\nexport type TablesInsert<\n  DefaultSchemaTableNameOrOptions extends\n    | keyof DefaultSchema[\"Tables\"]\n    | { schema: keyof DatabaseWithoutInternals },\n  TableName extends (DefaultSchemaTableNameOrOptions extends {\n    schema: keyof DatabaseWithoutInternals\n  }\n    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions[\"schema\"]][\"Tables\"]\n    : never) = never,\n> = DefaultSchemaTableNameOrOptions extends {\n  schema: keyof DatabaseWithoutInternals\n}\n  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions[\"schema\"]][\"Tables\"][TableName] extends {\n      Insert: infer I\n    }\n    ? I\n    : never\n  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema[\"Tables\"]\n    ? DefaultSchema[\"Tables\"][DefaultSchemaTableNameOrOptions] extends {\n        Insert: infer I\n      }\n      ? I\n      : never\n    : never\n\nexport type TablesUpdate<\n  DefaultSchemaTableNameOrOptions extends\n    | keyof DefaultSchema[\"Tables\"]\n    | { schema: keyof DatabaseWithoutInternals },\n  TableName extends (DefaultSchemaTableNameOrOptions extends {\n    schema: keyof DatabaseWithoutInternals\n  }\n    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions[\"schema\"]][\"Tables\"]\n    : never) = never,\n> = DefaultSchemaTableNameOrOptions extends {\n  schema: keyof DatabaseWithoutInternals\n}\n  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions[\"schema\"]][\"Tables\"][TableName] extends {\n      Update: infer U\n    }\n    ? U\n    : never\n  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema[\"Tables\"]\n    ? DefaultSchema[\"Tables\"][DefaultSchemaTableNameOrOptions] extends {\n        Update: infer U\n      }\n      ? U\n      : never\n    : never\n\nexport type Enums<\n  DefaultSchemaEnumNameOrOptions extends\n    | keyof DefaultSchema[\"Enums\"]\n    | { schema: keyof DatabaseWithoutInternals },\n  EnumName extends (DefaultSchemaEnumNameOrOptions extends {\n    schema: keyof DatabaseWithoutInternals\n  }\n    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions[\"schema\"]][\"Enums\"]\n    : never) = never,\n> = DefaultSchemaEnumNameOrOptions extends {\n  schema: keyof DatabaseWithoutInternals\n}\n  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions[\"schema\"]][\"Enums\"][EnumName]\n  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema[\"Enums\"]\n    ? DefaultSchema[\"Enums\"][DefaultSchemaEnumNameOrOptions]\n    : never\n\nexport type CompositeTypes<\n  PublicCompositeTypeNameOrOptions extends\n    | keyof DefaultSchema[\"CompositeTypes\"]\n    | { schema: keyof DatabaseWithoutInternals },\n  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {\n    schema: keyof DatabaseWithoutInternals\n  }\n    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions[\"schema\"]][\"CompositeTypes\"]\n    : never) = never,\n> = PublicCompositeTypeNameOrOptions extends {\n  schema: keyof DatabaseWithoutInternals\n}\n  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions[\"schema\"]][\"CompositeTypes\"][CompositeTypeName]\n  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema[\"CompositeTypes\"]\n    ? DefaultSchema[\"CompositeTypes\"][PublicCompositeTypeNameOrOptions]\n    : never\n\nexport const Constants = {\n  public: {\n    Enums: {\n      member_role: [\"owner\", \"admin\", \"manager\", \"sales\", \"viewer\"],\n    },\n  },\n} as const\n"}
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.2"
+  }
+  public: {
+    Tables: {
+      activities: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          customer_id: string | null
+          deal_id: string | null
+          description: string | null
+          due_at: string | null
+          id: string
+          lead_id: string | null
+          organization_id: string
+          title: string
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          customer_id?: string | null
+          deal_id?: string | null
+          description?: string | null
+          due_at?: string | null
+          id?: string
+          lead_id?: string | null
+          organization_id: string
+          title: string
+          type: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          customer_id?: string | null
+          deal_id?: string | null
+          description?: string | null
+          due_at?: string | null
+          id?: string
+          lead_id?: string | null
+          organization_id?: string
+          title?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activities_customer_same_org_fkey"
+            columns: ["customer_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "activities_deal_same_org_fkey"
+            columns: ["deal_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "activities_lead_same_org_fkey"
+            columns: ["lead_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "activities_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      audit_logs: {
+        Row: {
+          action: string
+          actor_id: string | null
+          after_data: Json | null
+          before_data: Json | null
+          created_at: string
+          entity_id: string | null
+          entity_type: string
+          id: number
+          organization_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          after_data?: Json | null
+          before_data?: Json | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type: string
+          id?: never
+          organization_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          after_data?: Json | null
+          before_data?: Json | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string
+          id?: never
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_logs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customers: {
+        Row: {
+          company: string | null
+          created_at: string
+          created_by: string
+          email: string | null
+          id: string
+          name: string
+          notes: string | null
+          organization_id: string
+          phone: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          organization_id: string
+          phone?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          company?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          organization_id?: string
+          phone?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customers_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deals: {
+        Row: {
+          created_at: string
+          created_by: string
+          customer_id: string | null
+          expected_close_date: string | null
+          id: string
+          lead_id: string | null
+          organization_id: string
+          owner_id: string | null
+          probability: number
+          stage: string
+          title: string
+          updated_at: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          customer_id?: string | null
+          expected_close_date?: string | null
+          id?: string
+          lead_id?: string | null
+          organization_id: string
+          owner_id?: string | null
+          probability?: number
+          stage?: string
+          title: string
+          updated_at?: string
+          value?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          customer_id?: string | null
+          expected_close_date?: string | null
+          id?: string
+          lead_id?: string | null
+          organization_id?: string
+          owner_id?: string | null
+          probability?: number
+          stage?: string
+          title?: string
+          updated_at?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deals_customer_same_org_fkey"
+            columns: ["customer_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "deals_lead_same_org_fkey"
+            columns: ["lead_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "deals_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leads: {
+        Row: {
+          assigned_to: string | null
+          company: string | null
+          created_at: string
+          created_by: string
+          customer_id: string | null
+          email: string | null
+          estimated_value: number
+          id: string
+          name: string
+          organization_id: string
+          phone: string | null
+          source: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to?: string | null
+          company?: string | null
+          created_at?: string
+          created_by?: string
+          customer_id?: string | null
+          email?: string | null
+          estimated_value?: number
+          id?: string
+          name: string
+          organization_id: string
+          phone?: string | null
+          source?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          company?: string | null
+          created_at?: string
+          created_by?: string
+          customer_id?: string | null
+          email?: string | null
+          estimated_value?: number
+          id?: string
+          name?: string
+          organization_id?: string
+          phone?: string | null
+          source?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leads_customer_same_org_fkey"
+            columns: ["customer_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "leads_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      memberships: {
+        Row: {
+          created_at: string
+          id: string
+          organization_id: string
+          role: Database["public"]["Enums"]["member_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          organization_id: string
+          role?: Database["public"]["Enums"]["member_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organization_id?: string
+          role?: Database["public"]["Enums"]["member_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "memberships_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizations: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+          slug: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          name: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          full_name: string | null
+          id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          full_name?: string | null
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      project_milestones: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          due_date: string | null
+          id: string
+          organization_id: string
+          project_id: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          organization_id: string
+          project_id: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          organization_id?: string
+          project_id?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_milestones_project_same_org_fkey"
+            columns: ["project_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      project_template_tasks: {
+        Row: {
+          created_at: string
+          description: string | null
+          due_offset_days: number | null
+          id: string
+          item_type: string
+          organization_id: string
+          priority: string
+          sort_order: number
+          template_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          due_offset_days?: number | null
+          id?: string
+          item_type?: string
+          organization_id: string
+          priority?: string
+          sort_order?: number
+          template_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          due_offset_days?: number | null
+          id?: string
+          item_type?: string
+          organization_id?: string
+          priority?: string
+          sort_order?: number
+          template_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_template_tasks_template_same_org_fkey"
+            columns: ["template_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "project_templates"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      project_templates: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          is_archived: boolean
+          is_default: boolean
+          name: string
+          organization_id: string
+          project_type: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          is_archived?: boolean
+          is_default?: boolean
+          name: string
+          organization_id: string
+          project_type: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          is_archived?: boolean
+          is_default?: boolean
+          name?: string
+          organization_id?: string
+          project_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_templates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      projects: {
+        Row: {
+          budget: number
+          created_at: string
+          created_by: string
+          currency: string
+          customer_id: string
+          description: string | null
+          due_date: string | null
+          id: string
+          name: string
+          organization_id: string
+          project_manager_id: string | null
+          project_type: string
+          source_template_id: string | null
+          start_date: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          budget?: number
+          created_at?: string
+          created_by?: string
+          currency?: string
+          customer_id: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          name: string
+          organization_id: string
+          project_manager_id?: string | null
+          project_type?: string
+          source_template_id?: string | null
+          start_date?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          budget?: number
+          created_at?: string
+          created_by?: string
+          currency?: string
+          customer_id?: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+          project_manager_id?: string | null
+          project_type?: string
+          source_template_id?: string | null
+          start_date?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "projects_customer_same_org_fkey"
+            columns: ["customer_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "projects_manager_same_org_fkey"
+            columns: ["organization_id", "project_manager_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["organization_id", "user_id"]
+          },
+          {
+            foreignKeyName: "projects_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_source_template_same_org_fkey"
+            columns: ["source_template_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "project_templates"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      sales_targets: {
+        Row: {
+          created_at: string
+          id: string
+          organization_id: string
+          period_end: string
+          period_start: string
+          target_amount: number
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          organization_id: string
+          period_end: string
+          period_start: string
+          target_amount: number
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organization_id?: string
+          period_end?: string
+          period_start?: string
+          target_amount?: number
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_targets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_comments: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string
+          id: string
+          organization_id: string
+          project_id: string
+          task_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          organization_id: string
+          project_id: string
+          task_id: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          organization_id?: string
+          project_id?: string
+          task_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_comments_task_same_project_fkey"
+            columns: ["task_id", "organization_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "organization_id", "project_id"]
+          },
+        ]
+      }
+      tasks: {
+        Row: {
+          assignee_id: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          due_at: string | null
+          id: string
+          organization_id: string
+          parent_task_id: string | null
+          priority: string
+          project_id: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assignee_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          due_at?: string | null
+          id?: string
+          organization_id: string
+          parent_task_id?: string | null
+          priority?: string
+          project_id: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          assignee_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          due_at?: string | null
+          id?: string
+          organization_id?: string
+          parent_task_id?: string | null
+          priority?: string
+          project_id?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tasks_assignee_same_org_fkey"
+            columns: ["organization_id", "assignee_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["organization_id", "user_id"]
+          },
+          {
+            foreignKeyName: "tasks_parent_same_project_fkey"
+            columns: ["parent_task_id", "organization_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "organization_id", "project_id"]
+          },
+          {
+            foreignKeyName: "tasks_project_same_org_fkey"
+            columns: ["project_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      workspace_invitations: {
+        Row: {
+          accepted_at: string | null
+          auth_user_id: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string
+          organization_id: string
+          role: Database["public"]["Enums"]["member_role"]
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          auth_user_id?: string | null
+          created_at?: string
+          email: string
+          expires_at?: string
+          id?: string
+          invited_by: string
+          organization_id: string
+          role?: Database["public"]["Enums"]["member_role"]
+          status?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          auth_user_id?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string
+          organization_id?: string
+          role?: Database["public"]["Enums"]["member_role"]
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_invitations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      accept_workspace_invitation: {
+        Args: { p_invitation_id: string }
+        Returns: undefined
+      }
+      create_project_from_template: {
+        Args: {
+          p_budget?: number
+          p_currency?: string
+          p_customer_id: string
+          p_description?: string
+          p_due_date?: string
+          p_name: string
+          p_project_manager_id?: string
+          p_template_id: string
+        }
+        Returns: string
+      }
+      manage_workspace_member: {
+        Args: {
+          p_action: string
+          p_membership_id: string
+          p_role?: Database["public"]["Enums"]["member_role"]
+        }
+        Returns: undefined
+      }
+    }
+    Enums: {
+      member_role: "owner" | "admin" | "manager" | "sales" | "viewer"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      member_role: ["owner", "admin", "manager", "sales", "viewer"],
+    },
+  },
+} as const
