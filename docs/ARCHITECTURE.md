@@ -1,6 +1,6 @@
-# Nexus Business Intelligence — Architecture Notes
+# Nexus Agency — Architecture Notes
 
-> This document describes the implemented design. It is not a substitute for reviewing source code, SQL migrations, or RLS policies.
+> This document describes the currently implemented CRM/workspace foundation. Agency project delivery, client portal, and finance domains are still planned and must not be treated as implemented. It is not a substitute for reviewing source code, SQL migrations, or RLS policies.
 
 ## System context
 
