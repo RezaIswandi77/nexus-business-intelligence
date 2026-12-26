@@ -74,16 +74,12 @@ with changed as (
 )
 insert into pg_temp.rls_results select 'viewer_task_update', count(*)::integer from changed;
 
-do $
-begin
-  begin
-    insert into public.task_comments (organization_id,project_id,task_id,body)
-    values ('00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000401','00000000-0000-4000-8000-000000000502','Viewer should not comment');
-    insert into pg_temp.rls_results values ('viewer_comment_insert', 0);
-  exception when insufficient_privilege then
-    insert into pg_temp.rls_results values ('viewer_comment_insert', 1);
-  end;
-end $;
+select extensions.throws_ok(
+  'insert into public.task_comments (organization_id,project_id,task_id,body) values (''00000000-0000-4000-8000-000000000201'', ''00000000-0000-4000-8000-000000000401'', ''00000000-0000-4000-8000-000000000502'', ''Viewer should not comment'')',
+  '42501',
+  null,
+  'viewer cannot insert task comments'
+);
 
 reset role;
 
@@ -94,7 +90,6 @@ select extensions.ok((select value=1 from pg_temp.rls_results where key='member_
 select extensions.ok((select value=1 from pg_temp.rls_results where key='project_scope_immutable'), 'project organization scope cannot be changed');
 select extensions.ok((select value=1 from pg_temp.rls_results where key='task_project_immutable'), 'task project scope cannot be changed');
 select extensions.ok((select value=0 from pg_temp.rls_results where key='viewer_task_update'), 'viewer cannot update a task even when assigned');
-select extensions.ok((select value=1 from pg_temp.rls_results where key='viewer_comment_insert'), 'viewer cannot insert task comments');
 
 select * from extensions.finish();
 rollback;
