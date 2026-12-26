@@ -115,7 +115,7 @@ export function TasksOverview({ organizationId, role }: { organizationId: string
             <tbody>
               {visibleTasks.map((task) => {
                 const overdue = isOverdue(task);
-                const canUpdate = canManageAll || task.assignee_id === currentUserId;
+                const canUpdate = canManageAll || (role === "sales" && task.assignee_id === currentUserId);
                 return <tr key={task.id}>
                   <td><strong>{task.title}</strong>{overdue && <small style={{ display: "block", color: "#b42318" }}>Overdue</small>}</td>
                   <td>{projectNames.get(task.project_id) ?? "Project unavailable"}</td>
