@@ -6,7 +6,7 @@ import type { Lead, Deal, Customer, TeamMember, AuditLog, ActivityItem, SalesTar
 import { money, dateKey, friendlyError } from "@/lib/nexus/format";
 import {
   Activity, ArrowUpRight, Bell, BriefcaseBusiness, CalendarDays,
-  ChevronDown, Download, Filter, LayoutDashboard, LogOut, Menu,
+  ChevronDown, Download, Filter, LogOut, Menu,
   MoreHorizontal, Plus, Search, Settings2, Sparkles, Target, TrendingUp, Users, X, Zap, Trash2, Pencil
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
