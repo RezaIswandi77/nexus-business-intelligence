@@ -50,3 +50,26 @@ The current Supabase security advisor still reports the leaked-password protecti
 - [ ] Review rate limits and email abuse protections before public launch.
 
 Do not mark the project production-ready until these items have been tested and the Auth warnings are resolved.
+
+
+## Live security scan — 2026-12-26
+
+The connected Supabase project is ACTIVE_HEALTHY and PostgreSQL 17.12. The live advisory scan currently reports:
+- [ ] **Leaked Password Protection Disabled** — enable in Supabase Auth security settings.
+- [ ] **Auth OTP long expiry** — reduce email OTP expiry to 900 seconds (or no more than 3,600 seconds).
+
+Tracking issue: https://github.com/RezaIswandi77/nexus-business-intelligence/issues/6
+
+The 19 live migration versions match the documented squashed-baseline migration history. All 10 current public application tables have RLS enabled. The agency project/task/client portal/finance tables are not yet implemented.
+
+## Latest automated and preview checks
+
+- [x] Main branch quality workflow passed on commit `7ce3fa0`.
+- [x] CodeQL analysis passed on main.
+- [x] Dependabot configured for npm and GitHub Actions.
+- [x] Vercel preview build reached READY for commit `7ce3fa0`.
+- [x] Preview smoke checks returned HTTP 200 for `/`, `/reset-password`, and `/invite`.
+- [x] Preview response contained HSTS, nosniff, frame denial, Referrer-Policy, and Permissions-Policy headers.
+- [ ] Authenticated role-by-role browser tests.
+- [ ] Production Supabase Auth warnings resolved.
+- [ ] Production deployment of the new foundation.
