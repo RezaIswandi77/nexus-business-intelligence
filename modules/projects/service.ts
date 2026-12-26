@@ -26,8 +26,8 @@ export async function getProjectWorkspaceData(
 ): Promise<ProjectWorkspaceData> {
   const [{ data: authData, error: authError }, projects, customers, memberRows, tasks] = await Promise.all([
     supabase.auth.getUser(),
-    fetchAllPages((from, to) => supabase.from("projects").select("*").eq("organization_id", organizationId).order("created_at", { ascending: false }).range(from, to)),
-    fetchAllPages((from, to) => supabase.from("customers").select("id,name,company").eq("organization_id", organizationId).order("name").range(from, to)),
+    fetchAllPages((from, to) => supabase.from("projects").select("*").eq("organization_id", organizationId).order("created_at", { ascending: false }).order("id", { ascending: true }).range(from, to)),
+    fetchAllPages((from, to) => supabase.from("customers").select("id,name,company").eq("organization_id", organizationId).order("name").order("id", { ascending: true }).range(from, to)),
     fetchAllPages((from, to) => supabase.from("memberships").select("user_id,role").eq("organization_id", organizationId).order("user_id").range(from, to)),
     fetchAllPages((from, to) => supabase.from("tasks").select("*").eq("organization_id", organizationId).order("created_at", { ascending: false }).range(from, to)),
   ]);
@@ -58,8 +58,8 @@ export async function getProjectDetails(
 ): Promise<ProjectDetailsData> {
   const [tasks, milestones, commentsNewestFirst] = await Promise.all([
     fetchAllPages((from, to) => supabase.from("tasks").select("*").eq("organization_id", organizationId).eq("project_id", projectId).order("created_at", { ascending: false }).range(from, to)),
-    fetchAllPages((from, to) => supabase.from("project_milestones").select("*").eq("organization_id", organizationId).eq("project_id", projectId).order("due_date").range(from, to)),
-    supabase.from("task_comments").select("*").eq("organization_id", organizationId).eq("project_id", projectId).order("created_at", { ascending: false }).limit(150).then(({ data, error }) => {
+    fetchAllPages((from, to) => supabase.from("project_milestones").select("*").eq("organization_id", organizationId).eq("project_id", projectId).order("due_date").order("id", { ascending: true }).range(from, to)),
+    supabase.from("task_comments").select("*").eq("organization_id", organizationId).eq("project_id", projectId).order("created_at", { ascending: false }).order("id", { ascending: true }).limit(150).then(({ data, error }) => {
       if (error) throw error;
       return data ?? [];
     }),
