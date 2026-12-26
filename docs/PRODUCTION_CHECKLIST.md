@@ -57,11 +57,11 @@ Do not mark the project production-ready until these items have been tested and 
 The connected Supabase project is ACTIVE_HEALTHY and PostgreSQL 17.12. The live advisory scan currently reports:
 - [ ] **Leaked Password Protection Disabled** — enable in Supabase Auth security settings.
 - [ ] **Auth OTP long expiry** — reduce email OTP expiry to 900 seconds (or no more than 3,600 seconds).
-- [ ] **Public template RPC security-definer warning** — authenticated execution is scheduled to be revoked because the current UI does not call this RPC.
+- [x] **Public template RPC security-definer warning** — authenticated and anonymous execution has been revoked because the current UI does not call this RPC.
 
 Tracking issue: https://github.com/RezaIswandi77/nexus-business-intelligence/issues/6
 
-The live database currently has 23 applied migration versions. The repository previously missed the live `20261226063514_agency_project_templates` migration; the file has now been restored. A separate task-update hardening migration is pending CI and application. RLS is enabled on the project, milestone, task, comment, and template tables. Client portal and finance domains are not implemented.
+The live database currently has 24 applied migration versions, and the repository now contains matching SQL files. The previously missing `20261226063514_agency_project_templates` migration has been restored. `20261226112706_harden_task_updates_and_template_rpc` is applied: task-field authorization is enforced, task/milestone completion timestamps are database-owned, and the unused template RPC is no longer executable by API roles. RLS is enabled on the project, milestone, task, comment, and template tables. Client portal and finance domains are not implemented.
 
 ## Latest automated and preview checks
 
