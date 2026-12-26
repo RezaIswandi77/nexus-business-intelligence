@@ -360,8 +360,8 @@ export default function Dashboard() {
   }
 
   async function updateLeadStatus(id: string, status: string) {
-    if (!user) return;
-    const { error } = await supabase.from("leads").update({ status }).eq("id", id).eq("organization_id", organization?.id);
+    if (!user || !organization) return;
+    const { error } = await supabase.from("leads").update({ status }).eq("id", id).eq("organization_id", organization.id);
     if (error) notify(error.message);
     else { await loadWorkspace(user.id); notify("Lead status updated."); }
   }
@@ -398,7 +398,7 @@ export default function Dashboard() {
       const { error } = await supabase.rpc("manage_workspace_member", {
         p_membership_id: member.membership_id,
         p_action: action,
-        p_role: action === "role" ? role : null,
+        p_role: action === "role" && role ? role as Database["public"]["Enums"]["member_role"] : undefined,
       });
       if (error) throw error;
       await loadWorkspace(user.id);
