@@ -1,8 +1,8 @@
-# ◈ Nexus Business Intelligence
+# ◈ Nexus Agency
 
 <p align="center">
-  <strong>Turn scattered sales activity into a clear operating picture.</strong><br/>
-  A multi-tenant workspace for leads, customers, deals, team activity, and sales visibility.
+  <strong>Run your agency's client relationships and project delivery from one place.</strong><br/>
+  An evolving multi-tenant agency operations platform for digital, web-development, and marketing agencies with 2–15 team members.
 </p>
 
 <p align="center">
@@ -22,13 +22,15 @@
 
 ---
 
-## ◈ Product overview
+## ◈ Product direction
 
-Nexus Business Intelligence is a sales-operations workspace for small teams that need one place to track prospects, customers, deals, follow-ups, and the activity behind their pipeline.
+Nexus Agency is being developed as an agency operations platform for digital agencies, web-development studios, and digital-marketing teams with 2–15 internal members.
 
-The app includes email/password authentication, password recovery, multiple workspaces, organization-scoped records, team roles, invitation handling, audit events, and sales summaries.
+The product direction connects the agency lifecycle: lead acquisition → client management → project delivery → team collaboration → client approvals → operational billing and agency reporting.
 
-> **Project status:** active engineering project. Core workflows are implemented and deployed, but full end-to-end role testing, production Auth configuration, operational recovery, and monitoring are still outstanding. Do not use it as a production CRM for real customer data yet.
+> **Implementation status:** the repository currently contains the earlier CRM foundation (workspaces, leads, customers, deals, activities, team membership, invitations, audit events, and sales summaries). Project management, client portal, and agency finance are planned domains, not implemented features yet. Production readiness is not established; do not use the deployed app for real client data until the production checklist is verified.
+
+Read the [Product Specification](docs/PRODUCT_SPEC.md), [Engineering Roadmap](docs/ENGINEERING_ROADMAP.md), and [Initial Engineering Audit](docs/INITIAL_ENGINEERING_AUDIT.md).
 
 ## ✦ Capabilities
 
@@ -130,18 +132,18 @@ Composite foreign keys keep related customer, lead, deal, and activity records i
 
 ## 🧭 Roadmap
 
-- [x] Authentication, email confirmation, and password recovery
-- [x] Multiple workspace creation and switching
-- [x] Leads, customers, deals, activities, and sales targets
-- [x] Team roles and invitations for new and existing accounts
-- [x] Audit-event capture and owner/admin audit view
-- [x] Organization-scoped RLS and private security helpers
-- [x] Revoke anonymous table access and harden trigger function grants
-- [x] 33 pgTAP database security assertions
-- [x] Squashed database bootstrap baseline aligned with live migration versions
-- [ ] End-to-end tests across owner, admin, manager, sales, and viewer roles
-- [ ] Enable production leaked-password protection and shorten Auth OTP expiry
-- [ ] Production SMTP, monitoring, backup/recovery, and incident response
+- [x] Existing CRM foundation and multi-workspace access
+- [x] Initial Nexus Agency product specification and engineering roadmap
+- [x] Initial repository/system audit
+- [ ] Incremental architecture refactoring
+- [ ] Agency CRM and client lifecycle
+- [ ] Project, task, milestone, and template engine
+- [ ] Team collaboration and client portal
+- [ ] Operational billing and agency intelligence
+- [ ] Integrations and automation
+- [ ] Production hardening and real-agency pilot
+
+Track the detailed acceptance criteria in [docs/ENGINEERING_ROADMAP.md](docs/ENGINEERING_ROADMAP.md).
 
 ## ⚠️ Production considerations
 
