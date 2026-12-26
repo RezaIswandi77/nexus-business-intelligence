@@ -4,10 +4,6 @@
 -- Later migration files are no-op compatibility markers retained to match the existing live project's version history.
 -- Requires standard Supabase platform schemas/roles (auth.users, anon, authenticated, service_role) and pgTAP availability.
 
--- Reference snapshot only; not a replacement for the full historical migration chain.
-
--- Assumes Supabase platform schemas, roles, and auth.users already exist.
-
 create schema if not exists private;
 
 create schema if not exists extensions;
