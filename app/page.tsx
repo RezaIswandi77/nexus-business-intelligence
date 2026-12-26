@@ -10,10 +10,26 @@ import {
   MoreHorizontal, Plus, Search, Settings2, Sparkles, Target, TrendingUp, Users, X, Zap, Trash2, Pencil
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import type { PostgrestResponse } from "@supabase/supabase-js";
 import { navItems } from "@/lib/nexus/navigation";
 import { serializeCsv } from "@/lib/nexus/csv";
 import { ProjectsPanel } from "@/modules/projects/ProjectsPanel";
 import { TasksOverview } from "@/modules/projects/TasksOverview";
+
+const DATA_PAGE_SIZE = 500;
+
+async function fetchAllPages<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<PostgrestResponse<T>>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += DATA_PAGE_SIZE) {
+    const { data, error } = await fetchPage(from, from + DATA_PAGE_SIZE - 1);
+    if (error) throw error;
+    const page = data ?? [];
+    rows.push(...page);
+    if (page.length < DATA_PAGE_SIZE) return rows;
+  }
+}
 
 export default function Dashboard() {
   const supabase = useMemo(() => createClient(), []);
@@ -139,19 +155,17 @@ export default function Dashboard() {
       const today = new Date();
       const monthStart = dateKey(new Date(today.getFullYear(), today.getMonth(), 1));
       const monthEnd = dateKey(new Date(today.getFullYear(), today.getMonth() + 1, 0));
-      const [leadResult, dealResult, customerResult, memberResult, auditResult, targetResult] = await Promise.all([
-        supabase.from("leads").select("id,name,company,email,estimated_value,status,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
-        supabase.from("deals").select("id,title,value,stage,probability").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
-        supabase.from("customers").select("id,name,email,phone,company,status,notes,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(200),
-        supabase.from("memberships").select("id,user_id,role,created_at").eq("organization_id", org.id).order("created_at", { ascending: true }).limit(100),
+      const [leadRows, dealRows, customerRows, memberRows, auditResult, targetResult] = await Promise.all([
+        fetchAllPages((from, to) => supabase.from("leads").select("id,name,company,email,estimated_value,status,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).range(from, to)),
+        fetchAllPages((from, to) => supabase.from("deals").select("id,title,value,stage,probability").eq("organization_id", org.id).order("created_at", { ascending: false }).range(from, to)),
+        fetchAllPages((from, to) => supabase.from("customers").select("id,name,email,phone,company,status,notes,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).range(from, to)),
+        fetchAllPages((from, to) => supabase.from("memberships").select("id,user_id,role,created_at").eq("organization_id", org.id).order("created_at", { ascending: true }).range(from, to)),
         supabase.from("audit_logs").select("id,action,entity_type,entity_id,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
         supabase.from("sales_targets").select("id,target_amount,period_start,period_end").eq("organization_id", org.id).eq("period_start", monthStart).eq("period_end", monthEnd).order("created_at", { ascending: false }).limit(1),
       ]);
-      if (leadResult.error) throw leadResult.error;
-      if (dealResult.error) throw dealResult.error;
-      if (customerResult.error) throw customerResult.error;
-      if (memberResult.error) throw memberResult.error;
-      const workspaceMembers = (memberResult.data ?? []) as { id: string; user_id: string; role: string; created_at: string }[];
+      if (auditResult.error) throw auditResult.error;
+      if (targetResult.error) throw targetResult.error;
+      const workspaceMembers = memberRows as { id: string; user_id: string; role: string; created_at: string }[];
       const memberIds = workspaceMembers.map((member) => member.user_id);
       let profiles: { id: string; full_name: string | null; avatar_url: string | null }[] = [];
       if (memberIds.length) {
@@ -164,11 +178,10 @@ export default function Dashboard() {
         const profile = profiles.find((item) => item.id === member.user_id);
         return { id: member.user_id, membership_id: member.id, full_name: profile?.full_name ?? null, avatar_url: profile?.avatar_url ?? null, role: member.role, joined_at: member.created_at, is_current_user: member.user_id === uid };
       }));
-      setLeads((leadResult.data ?? []) as Lead[]);
-      setDeals((dealResult.data ?? []) as Deal[]);
-      setCustomers((customerResult.data ?? []) as Customer[]);
+      setLeads(leadRows as Lead[]);
+      setDeals(dealRows as Deal[]);
+      setCustomers(customerRows as Customer[]);
       setAuditLogs((auditResult.data ?? []) as AuditLog[]);
-      if (targetResult.error) throw targetResult.error;
       const currentTarget = ((targetResult.data ?? []) as SalesTarget[])[0] ?? null;
       setSalesTarget(currentTarget);
       if (loadId !== workspaceLoadIdRef.current) return;
