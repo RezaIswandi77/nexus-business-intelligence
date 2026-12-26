@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Database } from "@/types/database";
-import type { Lead, Deal, Customer, TeamMember, AuditLog, ActivityItem, SalesTarget, Membership, View } from "@/types/nexus";
+import type { Lead, Deal, Customer, TeamMember, AuditLog, SalesTarget, Membership, View } from "@/types/nexus";
 import { money, dateKey, friendlyError } from "@/lib/nexus/format";
 import {
   Activity, ArrowUpRight, Bell, BriefcaseBusiness, CalendarDays,
@@ -38,10 +38,8 @@ export default function Dashboard() {
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("sales");
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
-  const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [salesTarget, setSalesTarget] = useState<SalesTarget | null>(null);
   const [targetAmount, setTargetAmount] = useState("0");
-  const [activityForm, setActivityForm] = useState({ title: "", type: "task", description: "", due_at: "" });
   const [showCustomerModal, setShowCustomerModal] = useState(false);
   const [customerForm, setCustomerForm] = useState({ name: "", company: "", email: "", phone: "", status: "active" as Customer["status"], notes: "" });
   const [activeNav, setActiveNav] = useState<View>("Overview");
@@ -123,7 +121,6 @@ export default function Dashboard() {
         setCustomers([]);
         setTeamMembers([]);
         setAuditLogs([]);
-        setActivities([]);
         setSalesTarget(null);
         return;
       }
@@ -143,13 +140,12 @@ export default function Dashboard() {
       const today = new Date();
       const monthStart = dateKey(new Date(today.getFullYear(), today.getMonth(), 1));
       const monthEnd = dateKey(new Date(today.getFullYear(), today.getMonth() + 1, 0));
-      const [leadResult, dealResult, customerResult, memberResult, auditResult, activityResult, targetResult] = await Promise.all([
+      const [leadResult, dealResult, customerResult, memberResult, auditResult, targetResult] = await Promise.all([
         supabase.from("leads").select("id,name,company,email,estimated_value,status,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
         supabase.from("deals").select("id,title,value,stage,probability").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
         supabase.from("customers").select("id,name,email,phone,company,status,notes,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(200),
         supabase.from("memberships").select("id,user_id,role,created_at").eq("organization_id", org.id).order("created_at", { ascending: true }).limit(100),
         supabase.from("audit_logs").select("id,action,entity_type,entity_id,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
-        supabase.from("activities").select("id,type,title,description,due_at,completed_at,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
         supabase.from("sales_targets").select("id,target_amount,period_start,period_end").eq("organization_id", org.id).eq("period_start", monthStart).eq("period_end", monthEnd).order("created_at", { ascending: false }).limit(1),
       ]);
       if (leadResult.error) throw leadResult.error;
@@ -173,9 +169,7 @@ export default function Dashboard() {
       setDeals((dealResult.data ?? []) as Deal[]);
       setCustomers((customerResult.data ?? []) as Customer[]);
       setAuditLogs((auditResult.data ?? []) as AuditLog[]);
-      if (activityResult.error) throw activityResult.error;
       if (targetResult.error) throw targetResult.error;
-      setActivities((activityResult.data ?? []) as ActivityItem[]);
       const currentTarget = ((targetResult.data ?? []) as SalesTarget[])[0] ?? null;
       setSalesTarget(currentTarget);
       if (loadId !== workspaceLoadIdRef.current) return;
@@ -451,45 +445,6 @@ export default function Dashboard() {
       notify("Monthly revenue target saved.");
     } catch (error) { notify(friendlyError(error)); }
     finally { setLoading(false); }
-  }
-
-  async function addActivity(event: FormEvent) {
-    event.preventDefault();
-    if (!user || !organization) return;
-    const title = activityForm.title.trim();
-    if (!title) { notify("Activity title is required."); return; }
-    setLoading(true);
-    try {
-      const { error } = await supabase.from("activities").insert({
-        organization_id: organization.id,
-        type: activityForm.type,
-        title,
-        description: activityForm.description.trim() || null,
-        due_at: activityForm.due_at ? new Date(activityForm.due_at).toISOString() : null,
-        created_by: user.id,
-      });
-      if (error) throw error;
-      setActivityForm({ title: "", type: "task", description: "", due_at: "" });
-      await loadWorkspace(user.id);
-      notify("Activity added.");
-    } catch (error) { notify(friendlyError(error)); }
-    finally { setLoading(false); }
-  }
-
-  async function toggleActivity(activity: ActivityItem) {
-    if (!user || !organization) return;
-    const completed = !activity.completed_at;
-    const { error } = await supabase.from("activities").update({ completed_at: completed ? new Date().toISOString() : null }).eq("id", activity.id).eq("organization_id", organization.id);
-    if (error) notify(friendlyError(error));
-    else { await loadWorkspace(user.id); notify(completed ? "Activity completed." : "Activity reopened."); }
-  }
-
-  async function deleteActivity(id: string) {
-    if (!user || !organization) return;
-    if (!window.confirm("Delete this activity?")) return;
-    const { error } = await supabase.from("activities").delete().eq("id", id).eq("organization_id", organization.id);
-    if (error) notify(friendlyError(error));
-    else { await loadWorkspace(user.id); notify("Activity deleted."); }
   }
 
   async function saveWorkspaceName(event: FormEvent) {
