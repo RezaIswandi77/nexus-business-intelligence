@@ -1,5 +1,5 @@
 begin;
-select plan(44);
+select plan(47);
 
 select ok((select relrowsecurity from pg_class where oid='public.projects'::regclass), 'projects has RLS enabled');
 select ok((select relrowsecurity from pg_class where oid='public.project_milestones'::regclass), 'project milestones has RLS enabled');
@@ -57,6 +57,9 @@ select ok(not has_function_privilege(
   'public.create_project_from_template(uuid, uuid, text, text, date, numeric, text, uuid)',
   'EXECUTE'
 ), 'unused privileged template RPC is not exposed to authenticated users');
+select ok(exists(select 1 from pg_constraint where conname='tasks_completion_timestamp_consistent'), 'task completion timestamp invariant exists');
+select ok(exists(select 1 from pg_constraint where conname='project_milestones_completion_timestamp_consistent'), 'milestone completion timestamp invariant exists');
+select ok(exists(select 1 from pg_trigger where tgrelid='public.project_milestones'::regclass and tgname='trg_enforce_milestone_completion_timestamp' and not tgisinternal), 'milestone completion timestamp trigger exists');
 
 select ok(to_regclass('public.projects_org_status_created_idx') is not null, 'project list index exists');
 select ok(to_regclass('public.project_milestones_org_project_due_idx') is not null, 'milestone due date index exists');
