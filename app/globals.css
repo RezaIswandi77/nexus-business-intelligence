@@ -98,3 +98,145 @@
 .project-status-control{display:grid;gap:5px;font-size:9px;color:var(--muted)}
 .project-status-control select,.milestone-row select{border:1px solid var(--line);border-radius:6px;padding:6px;background:#fff;color:var(--ink);font:inherit;font-size:9px}
 .milestone-row select{margin-top:5px;max-width:140px}
+
+
+/* Nexus Agency — workspace visual system */
+:root{
+  --ink:#202333;
+  --muted:#85899a;
+  --line:#e9eaf0;
+  --purple:#7667e8;
+  --bg:#f6f7fb;
+  --green:#18a77b;
+  --navy:#171b2b;
+  --navy-soft:#23283b;
+  --accent:#a99cff;
+}
+body{background:var(--bg);color:var(--ink);font-family:"DM Sans",sans-serif}
+.app-shell{background:var(--bg)}
+.sidebar{
+  width:258px;background:var(--navy);border:0;color:#f4f4fb;
+  padding:26px 17px 18px;box-shadow:8px 0 30px #14182a0a
+}
+.sidebar .brand{color:#fff;padding:0 9px 30px;font-size:23px;letter-spacing:-1.3px}
+.brand-mark{width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#9b8cff,#6654d8);box-shadow:0 7px 18px #7667e855}
+.sidebar .brand-tag{background:#2c3047;color:#c4bcff}
+.workspace-switch{background:#22273a;border-color:#343950;color:#f4f4fb;height:64px;border-radius:12px}
+.workspace-avatar{background:#3b355f;color:#d4ceff;border-radius:10px}
+.workspace-switch small,.profile-row small{color:#a0a5bb}
+.workspace-switch>svg{color:#a0a5bb}
+.workspace-menu{background:#252a3d;border-color:#3c4158;box-shadow:0 14px 35px #080b1766}
+.workspace-menu button{color:#f3f3fa}
+.workspace-menu button:hover{background:#343a52}
+.workspace-menu small{color:#a3a8bd}
+.nav-label{color:#858ba6;font-size:9px;letter-spacing:1.3px;padding-left:10px}
+.nav-item{height:42px;color:#b4b8ca;border-radius:9px;margin:3px 0;padding:0 11px;font-size:12px;gap:11px}
+.nav-item svg{color:#9298b1}
+.nav-item:hover{background:#252a3d;color:#fff}
+.nav-item.active{background:linear-gradient(100deg,#3b345f,#302c4b);color:#fff;box-shadow:inset 3px 0 #a99cff}
+.nav-item.active svg{color:#c7bdff}
+.nav-item em{background:#3b4058;color:#d8d9e6}
+.sidebar-bottom{margin-top:auto}
+.upgrade-card{background:linear-gradient(145deg,#292e45,#22273a);border:1px solid #3a4059;border-radius:13px;padding:15px}
+.upgrade-icon{background:#3b355f;color:#c9c0ff}
+.upgrade-card strong{color:#f7f6ff;font-size:12px}
+.upgrade-card p{color:#aeb3c7;font-size:10px;line-height:1.55}
+.upgrade-card button{color:#c6bcff}
+.profile-row{border-color:#343950;padding-top:15px}
+.profile-avatar,.top-avatar{background:#3b355f;color:#d4ceff}
+.profile-row strong{color:#f1f2f8;font-size:10px}
+.profile-row .more-button{color:#aab0c5}
+.main-panel{margin-left:258px}
+.topbar{height:70px;background:#ffffffeb;backdrop-filter:blur(14px);border-bottom:1px solid #e9eaf0;padding:0 42px;position:sticky;top:0;z-index:3}
+.topbar-left{font-size:12px}
+.breadcrumb{color:#9296a6}
+.topbar-left strong{color:#292d3e}
+.search-box{height:38px;width:250px;border-radius:10px;background:#f8f8fb;border-color:#e8e9f0;padding:0 11px}
+.search-box input{font-size:11px}
+.icon-button{border-radius:9px;width:34px;height:34px}
+.icon-button:hover{background:#f1f0fb;color:#6656d4}
+.content-wrap{max-width:1500px;padding:39px 42px 26px}
+.welcome-row{align-items:center}
+.eyebrow{font-size:9px;letter-spacing:1.25px;color:#85899a}
+.live-dot{background:#24b58a;box-shadow:0 0 0 4px #24b58a18}
+.welcome-row h1{font-size:31px;letter-spacing:-1.2px;margin:12px 0 7px;color:#202437}
+.welcome-row p{font-size:12px;color:#85899a}
+.date-pill{height:38px;border-radius:10px;background:#fff;border-color:#e7e8ef;padding:0 13px;font-size:11px}
+.toolbar{margin:30px 0 18px}
+.period-tabs{background:#eceef5;border-radius:9px;padding:4px}
+.period-tabs span{font-size:10px!important;padding:7px 12px!important;color:#666b7d!important}
+.toolbar-actions{gap:9px}
+.secondary-button,.primary-button{height:38px;border-radius:9px;padding:0 14px;font-size:11px}
+.secondary-button{border-color:#e5e6ed;background:#fff;color:#555b70}
+.primary-button{background:#7061df;border-color:#7061df;box-shadow:0 5px 12px #7061df2b}
+.primary-button:hover{background:#5f50cf}
+.metrics-grid{gap:15px}
+.metric-card,.panel{border:1px solid #e8e9f0;border-radius:14px;background:#fff;box-shadow:0 4px 18px #20243a06}
+.metric-card{padding:19px;min-height:139px;position:relative;overflow:hidden}
+.metric-card:after{content:"";position:absolute;width:90px;height:90px;border-radius:50%;right:-42px;bottom:-48px;background:#f4f2ff}
+.metric-top{font-size:11px;color:#74798c;position:relative;z-index:1}
+.metric-icon{width:34px;height:34px;border-radius:10px}
+.metric-value{font-size:28px;letter-spacing:-1px;margin:13px 0 6px;color:#24283a}
+.metric-foot{font-size:10px}
+.dashboard-grid{gap:15px;margin-top:16px}
+.panel{padding:21px}
+.panel-heading h2,.panel h2{font-size:14px;color:#272b3e}
+.panel-heading p,.panel>p{font-size:11px}
+.revenue-summary{margin-top:25px}
+.revenue-summary strong,.pipeline-total strong{font-size:25px}
+.stage-list{gap:16px;margin-top:22px}
+.stage-row{font-size:11px}
+.stage-row strong{font-size:11px}
+.leads-panel{margin-top:16px;padding:20px 20px 0}
+.leads-heading h2{font-size:15px}
+.table-toolbar{margin:19px 0 12px}
+.table-search{height:36px;border-radius:8px;background:#fafafe}
+.filter-select{border-radius:8px}
+th{font-size:9px;padding:13px 11px}
+td{font-size:11px;padding:13px 11px}
+.lead-person strong{font-size:11px}
+.lead-person small{font-size:10px}
+.lead-avatar{width:32px;height:32px}
+.table-footer{height:46px;font-size:10px}
+.page-footer{font-size:10px;padding:23px 2px}
+.modal{border-radius:16px}
+.auth-screen{background:radial-gradient(circle at 12% 12%,#e9e5ff 0,transparent 31%),radial-gradient(circle at 88% 85%,#e2f5f0 0,transparent 28%),#f6f7fb}
+.auth-card{border-radius:20px;box-shadow:0 24px 80px #27204412;padding:34px}
+.auth-card .brand{color:#202333}
+.auth-card .brand-tag{background:#f1efff;color:#7667e8}
+.auth-card h1{font-size:28px;letter-spacing:-.8px}
+.auth-form label{font-size:11px}
+.auth-form input{height:43px;border-radius:9px;font-size:12px}
+.auth-submit{height:44px}
+.toast{border-radius:11px;padding:13px 16px}
+.projects-panel{gap:20px;margin-top:18px}
+.projects-heading h2,.project-detail-heading h3{font-size:22px}
+.project-card,.projects-form,.project-section{border-radius:13px;box-shadow:0 4px 18px #20243a05}
+.project-card{padding:19px;gap:12px}
+.project-card:hover{transform:translateY(-2px);transition:transform .15s,border-color .15s,box-shadow .15s}
+.project-section{padding:19px}
+@media(max-width:1100px){
+  .content-wrap{padding-left:28px;padding-right:28px}
+  .topbar{padding:0 28px}
+}
+@media(max-width:760px){
+  .sidebar{width:270px}
+  .topbar{height:60px;padding:0 16px}
+  .content-wrap{padding:26px 16px 18px}
+  .welcome-row h1{font-size:25px}
+  .welcome-row p{max-width:250px;line-height:1.5}
+  .toolbar{margin:22px 0 14px;gap:10px;align-items:flex-start}
+  .metrics-grid{gap:10px}
+  .metric-card{padding:13px;min-height:126px}
+  .metric-value{font-size:22px}
+  .panel{padding:16px}
+  .leads-panel{padding:16px 16px 0}
+  .date-pill{font-size:0;height:34px}
+  .search-box{background:transparent}
+  .projects-panel{margin-top:13px}
+}
+@media(max-width:390px){
+  .content-wrap{padding-left:12px;padding-right:12px}
+  .metric-card{padding:11px}
+  .metric-value{font-size:20px}
+}
