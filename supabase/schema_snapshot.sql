@@ -208,7 +208,7 @@ begin
         accepted_at = pg_catalog.now()
   where id = p_invitation_id;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION private.capture_nexus_audit_log()
@@ -252,7 +252,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION private.has_org_role(p_org_id uuid, p_roles member_role[])
@@ -267,7 +267,7 @@ AS $function$
       and m.user_id = (select auth.uid())
       and m.role = any(p_roles)
   );
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION private.is_org_member(p_org_id uuid)
@@ -280,7 +280,7 @@ AS $function$
     select 1 from public.memberships m
     where m.organization_id = p_org_id and m.user_id = (select auth.uid())
   );
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION private.manage_workspace_member(p_membership_id uuid, p_action text, p_role member_role DEFAULT NULL::member_role)
@@ -351,7 +351,7 @@ begin
     raise exception 'Unsupported member action';
   end if;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.accept_workspace_invitation(p_invitation_id uuid)
@@ -360,7 +360,7 @@ CREATE OR REPLACE FUNCTION public.accept_workspace_invitation(p_invitation_id uu
  SET search_path TO ''
 AS $function$
   select private.accept_workspace_invitation(p_invitation_id);
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.bootstrap_organization_owner()
@@ -403,7 +403,7 @@ begin
   if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.handle_new_user_profile()
@@ -418,7 +418,7 @@ begin
   on conflict (id) do nothing;
   return new;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.manage_workspace_member(p_membership_id uuid, p_action text, p_role member_role DEFAULT NULL::member_role)
@@ -427,7 +427,7 @@ CREATE OR REPLACE FUNCTION public.manage_workspace_member(p_membership_id uuid, 
  SET search_path TO ''
 AS $function$
   select private.manage_workspace_member(p_membership_id, p_action, p_role);
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.mark_workspace_invitation_accepted()
@@ -468,7 +468,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.set_updated_at()
@@ -480,7 +480,7 @@ begin
   new.updated_at = now();
   return new;
 end;
-$function$
+$function$;
 
 
 CREATE INDEX idx_activities_created_by ON public.activities USING btree (created_by);
