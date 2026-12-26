@@ -6,7 +6,6 @@ import {
   CalendarDays,
   CheckCircle2,
   Circle,
-  Clock3,
   FolderKanban,
   MessageSquare,
   Plus,
@@ -14,47 +13,32 @@ import {
   Users,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import type { Database } from "@/types/database";
-
-type Project = Database["public"]["Tables"]["projects"]["Row"];
-type Task = Database["public"]["Tables"]["tasks"]["Row"];
-type Milestone = Database["public"]["Tables"]["project_milestones"]["Row"];
-type TaskComment = Database["public"]["Tables"]["task_comments"]["Row"];
-type Customer = Pick<Database["public"]["Tables"]["customers"]["Row"], "id" | "name" | "company">;
-type Member = { user_id: string; role: string; full_name: string | null };
-
-type ProjectStatus = "planning" | "active" | "on_hold" | "completed" | "cancelled";
-type TaskStatus = "backlog" | "todo" | "in_progress" | "review" | "blocked" | "done";
+import {
+  createMilestoneRecord,
+  createProjectRecord,
+  createTaskCommentRecord,
+  createTaskRecord,
+  getProjectDetails,
+  getProjectWorkspaceData,
+  updateMilestoneRecord,
+  updateProjectRecord,
+  updateTaskRecord,
+} from "./service";
+import { formatDate, formatMoney, getErrorMessage, label, memberRoleLabel } from "./format";
+import type {
+  Customer,
+  Member,
+  Milestone,
+  MilestoneStatus,
+  Project,
+  ProjectStatus,
+  Task,
+  TaskComment,
+  TaskStatus,
+} from "./types";
 
 const projectStatuses: ProjectStatus[] = ["planning", "active", "on_hold", "completed", "cancelled"];
 const taskStatuses: TaskStatus[] = ["backlog", "todo", "in_progress", "review", "blocked", "done"];
-
-function formatMoney(value: number, currency: string) {
-  try {
-    return new Intl.NumberFormat("id-ID", { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
-  } catch {
-    return `${currency} ${value.toLocaleString("id-ID")}`;
-  }
-}
-
-function formatDate(value: string | null) {
-  if (!value) return "No deadline";
-  return new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function memberRoleLabel(value: string) {
-  if (value === "manager") return "Project manager";
-  if (value === "sales") return "Team member";
-  return label(value);
-}
-
-function label(value: string) {
-  return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
 
 export function ProjectsPanel({ organizationId, role }: { organizationId: string; role: string }) {
   const supabase = useMemo(() => createClient(), []);
@@ -96,67 +80,38 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
     const requestId = ++workspaceRequestId.current;
     setLoading(true);
     setError(null);
-    const { data: authData } = await supabase.auth.getUser();
-    if (requestId !== workspaceRequestId.current) return;
-    setCurrentUserId(authData.user?.id ?? null);
-    const [projectResult, customerResult, memberResult, taskResult] = await Promise.all([
-      supabase.from("projects").select("*").eq("organization_id", organizationId).order("created_at", { ascending: false }),
-      supabase.from("customers").select("id,name,company").eq("organization_id", organizationId).order("name"),
-      supabase.from("memberships").select("user_id,role").eq("organization_id", organizationId),
-      supabase.from("tasks").select("*").eq("organization_id", organizationId).order("created_at", { ascending: false }),
-    ]);
-
-    if (requestId !== workspaceRequestId.current) return;
-    const failure = projectResult.error ?? customerResult.error ?? memberResult.error ?? taskResult.error;
-    if (failure) {
-      setError(failure.message);
-      setLoading(false);
-      return;
+    try {
+      const data = await getProjectWorkspaceData(supabase, organizationId);
+      if (requestId !== workspaceRequestId.current) return;
+      setCurrentUserId(data.currentUserId);
+      setProjects(data.projects);
+      setCustomers(data.customers);
+      setMembers(data.members);
+      setTasks(data.tasks);
+      setSelectedProjectId((current) => current && data.projects.some((project) => project.id === current)
+        ? current
+        : (data.projects[0]?.id ?? null));
+    } catch (error) {
+      if (requestId === workspaceRequestId.current) setError(getErrorMessage(error));
+    } finally {
+      if (requestId === workspaceRequestId.current) setLoading(false);
     }
-
-    const memberRows = memberResult.data ?? [];
-    const profileResult = memberRows.length
-      ? await supabase.from("profiles").select("id,full_name").in("id", memberRows.map((member) => member.user_id))
-      : { data: [], error: null };
-    if (requestId !== workspaceRequestId.current) return;
-    if (profileResult.error) {
-      setError(profileResult.error.message);
-      setLoading(false);
-      return;
-    }
-
-    const profileNames = new Map((profileResult.data ?? []).map((profile) => [profile.id, profile.full_name]));
-    setProjects(projectResult.data ?? []);
-    setCustomers(customerResult.data ?? []);
-    setMembers(memberRows.map((member) => ({
-      user_id: member.user_id,
-      role: member.role,
-      full_name: profileNames.get(member.user_id) ?? null,
-    })));
-    setTasks(taskResult.data ?? []);
-    setSelectedProjectId((current) => current && (projectResult.data ?? []).some((project) => project.id === current)
-      ? current
-      : (projectResult.data?.[0]?.id ?? null));
-    setLoading(false);
   }, [organizationId, supabase]);
 
   const loadProjectDetails = useCallback(async (projectId: string) => {
     const requestId = ++detailRequestId.current;
     setDetailLoading(true);
-    const [taskResult, milestoneResult, commentResult] = await Promise.all([
-      supabase.from("tasks").select("*").eq("organization_id", organizationId).eq("project_id", projectId).order("created_at", { ascending: false }),
-      supabase.from("project_milestones").select("*").eq("organization_id", organizationId).eq("project_id", projectId).order("due_date"),
-      supabase.from("task_comments").select("*").eq("organization_id", organizationId).eq("project_id", projectId).order("created_at", { ascending: true }).limit(150),
-    ]);
-    if (requestId !== detailRequestId.current) return;
-    const failure = taskResult.error ?? milestoneResult.error ?? commentResult.error;
-    if (failure) setError(failure.message);
-    else {
-      setTasks((current) => [...current.filter((task) => task.project_id !== projectId), ...(taskResult.data ?? [])]);
-      setMilestones(milestoneResult.data ?? []);
-      setComments(commentResult.data ?? []);
+    try {
+      const data = await getProjectDetails(supabase, organizationId, projectId);
+      if (requestId !== detailRequestId.current) return;
+      setTasks((current) => [...current.filter((task) => task.project_id !== projectId), ...data.tasks]);
+      setMilestones(data.milestones);
+      setComments(data.comments);
+    } catch (error) {
+      if (requestId === detailRequestId.current) setError(getErrorMessage(error));
+    } finally {
+      if (requestId === detailRequestId.current) setDetailLoading(false);
     }
-    setDetailLoading(false);
   }, [organizationId, supabase]);
 
   useEffect(() => {
@@ -194,26 +149,28 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
     if (!canManage || !projectForm.customer_id || !projectForm.name.trim()) return;
     setSaving(true);
     setError(null);
-    const { data, error: insertError } = await supabase.from("projects").insert({
-      organization_id: organizationId,
-      customer_id: projectForm.customer_id,
-      name: projectForm.name.trim(),
-      description: projectForm.description.trim() || null,
-      project_type: projectForm.project_type,
-      due_date: projectForm.due_date || null,
-      budget: Math.max(0, Number(projectForm.budget) || 0),
-      currency: projectForm.currency.toUpperCase(),
-      project_manager_id: projectForm.project_manager_id || null,
-    }).select("*").single();
-    if (insertError) setError(insertError.message);
-    else {
+    try {
+      const data = await createProjectRecord(supabase, {
+        organization_id: organizationId,
+        customer_id: projectForm.customer_id,
+        name: projectForm.name.trim(),
+        description: projectForm.description.trim() || null,
+        project_type: projectForm.project_type,
+        due_date: projectForm.due_date || null,
+        budget: Math.max(0, Number(projectForm.budget) || 0),
+        currency: projectForm.currency.toUpperCase(),
+        project_manager_id: projectForm.project_manager_id || null,
+      });
       setProjects((current) => [data, ...current]);
       setSelectedProjectId(data.id);
       setProjectForm({ name: "", customer_id: "", description: "", project_type: "fixed_price", due_date: "", budget: "0", currency: "IDR", project_manager_id: "" });
       setShowProjectForm(false);
       setNotice("Project created.");
+    } catch (error) {
+      setError(getErrorMessage(error));
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   }
 
   async function createTask(event: FormEvent<HTMLFormElement>) {
@@ -221,60 +178,74 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
     if (!selectedProject || !canManage || !taskForm.title.trim()) return;
     setSaving(true);
     setError(null);
-    const { data, error: insertError } = await supabase.from("tasks").insert({
-      organization_id: organizationId,
-      project_id: selectedProject.id,
-      title: taskForm.title.trim(),
-      priority: taskForm.priority,
-      assignee_id: taskForm.assignee_id || null,
-      due_at: taskForm.due_at ? new Date(taskForm.due_at).toISOString() : null,
-    }).select("*").single();
-    if (insertError) setError(insertError.message);
-    else {
+    try {
+      const data = await createTaskRecord(supabase, {
+        organization_id: organizationId,
+        project_id: selectedProject.id,
+        title: taskForm.title.trim(),
+        priority: taskForm.priority,
+        assignee_id: taskForm.assignee_id || null,
+        due_at: taskForm.due_at ? new Date(taskForm.due_at).toISOString() : null,
+      });
       setTasks((current) => [data, ...current]);
       setTaskForm({ title: "", priority: "medium", assignee_id: "", due_at: "" });
       setNotice("Task added.");
+    } catch (error) {
+      setError(getErrorMessage(error));
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   }
 
   async function createMilestone(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedProject || !canManage || !milestoneTitle.trim()) return;
     setSaving(true);
-    const { data, error: insertError } = await supabase.from("project_milestones").insert({
-      organization_id: organizationId,
-      project_id: selectedProject.id,
-      title: milestoneTitle.trim(),
-    }).select("*").single();
-    if (insertError) setError(insertError.message);
-    else {
+    setError(null);
+    try {
+      const data = await createMilestoneRecord(supabase, {
+        organization_id: organizationId,
+        project_id: selectedProject.id,
+        title: milestoneTitle.trim(),
+      });
       setMilestones((current) => [...current, data]);
       setMilestoneTitle("");
       setNotice("Milestone added.");
+    } catch (error) {
+      setError(getErrorMessage(error));
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   }
 
   async function updateProjectStatus(status: ProjectStatus) {
     if (!selectedProject || !canManage) return;
-    const { data, error: updateError } = await supabase.from("projects").update({ status }).eq("id", selectedProject.id).eq("organization_id", organizationId).select("*").single();
-    if (updateError) setError(updateError.message);
-    else setProjects((current) => current.map((project) => project.id === data.id ? data : project));
+    try {
+      const data = await updateProjectRecord(supabase, organizationId, selectedProject.id, status);
+      setProjects((current) => current.map((project) => project.id === data.id ? data : project));
+    } catch (error) {
+      setError(getErrorMessage(error));
+    }
   }
 
-  async function updateMilestoneStatus(milestone: Milestone, status: "pending" | "in_progress" | "completed" | "cancelled") {
+  async function updateMilestoneStatus(milestone: Milestone, status: MilestoneStatus) {
     if (!canManage) return;
-    const { data, error: updateError } = await supabase.from("project_milestones").update({ status, completed_at: status === "completed" ? new Date().toISOString() : null }).eq("id", milestone.id).eq("organization_id", organizationId).select("*").single();
-    if (updateError) setError(updateError.message);
-    else setMilestones((current) => current.map((item) => item.id === data.id ? data : item));
+    try {
+      const data = await updateMilestoneRecord(supabase, organizationId, milestone.id, status);
+      setMilestones((current) => current.map((item) => item.id === data.id ? data : item));
+    } catch (error) {
+      setError(getErrorMessage(error));
+    }
   }
 
   async function updateTaskStatus(task: Task, status: TaskStatus) {
     if (!canManage && (role === "viewer" || task.assignee_id !== currentUserId)) return;
-    const { data, error: updateError } = await supabase.from("tasks").update({ status, completed_at: status === "done" ? new Date().toISOString() : null }).eq("id", task.id).eq("organization_id", organizationId).select("*").single();
-    if (updateError) setError(updateError.message);
-    else setTasks((current) => current.map((item) => item.id === data.id ? data : item));
+    try {
+      const data = await updateTaskRecord(supabase, organizationId, task.id, status);
+      setTasks((current) => current.map((item) => item.id === data.id ? data : item));
+    } catch (error) {
+      setError(getErrorMessage(error));
+    }
   }
 
   async function addComment(event: FormEvent<HTMLFormElement>, taskId: string) {
@@ -282,16 +253,17 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
     if (!selectedProject) return;
     const body = (commentDrafts[taskId] ?? "").trim();
     if (!body) return;
-    const { data, error: insertError } = await supabase.from("task_comments").insert({
-      organization_id: organizationId,
-      project_id: selectedProject.id,
-      task_id: taskId,
-      body,
-    }).select("*").single();
-    if (insertError) setError(insertError.message);
-    else {
+    try {
+      const data = await createTaskCommentRecord(supabase, {
+        organization_id: organizationId,
+        project_id: selectedProject.id,
+        task_id: taskId,
+        body,
+      });
       setComments((current) => [...current, data]);
       setCommentDrafts((current) => ({ ...current, [taskId]: "" }));
+    } catch (error) {
+      setError(getErrorMessage(error));
     }
   }
 
