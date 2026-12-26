@@ -29,7 +29,7 @@ Nexus Agency is being developed as an agency operations platform for digital age
 
 The product direction connects the agency lifecycle: lead acquisition → client management → project delivery → team collaboration → client approvals → operational billing and agency reporting.
 
-> **Implementation status:** the repository currently contains the earlier CRM foundation (workspaces, leads, customers, deals, activities, team membership, invitations, audit events, and sales summaries). Project management, client portal, and agency finance are planned domains, not implemented features yet. Production readiness is not established; do not use the deployed app for real client data until the production checklist is verified.
+> **Implementation status:** the repository contains the CRM foundation (workspaces, leads, customers, deals, activities, team membership, invitations, audit events, and sales summaries), plus an initial project/task/milestone/comment foundation. Full project-delivery workflows, client portal, and agency finance are still incomplete or planned. Production readiness is not established; do not use the deployed app for real client data until the production checklist is verified.
 
 Read the [Product Specification](docs/PRODUCT_SPEC.md), [Engineering Roadmap](docs/ENGINEERING_ROADMAP.md), [Initial Engineering Audit](docs/INITIAL_ENGINEERING_AUDIT.md), [Security Baseline](docs/SECURITY_BASELINE.md), [Maintainability Standards](docs/MAINTAINABILITY.md), and [Production Checklist](docs/PRODUCTION_CHECKLIST.md).
 
