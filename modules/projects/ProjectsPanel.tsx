@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   CalendarDays,
@@ -61,6 +61,7 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
   const [comments, setComments] = useState<TaskComment[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +86,8 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
   const loadWorkspaceData = useCallback(async () => {
     setLoading(true);
     setError(null);
+    const { data: authData } = await supabase.auth.getUser();
+    setCurrentUserId(authData.user?.id ?? null);
     const [projectResult, customerResult, memberResult, taskResult] = await Promise.all([
       supabase.from("projects").select("*").eq("organization_id", organizationId).order("created_at", { ascending: false }),
       supabase.from("customers").select("id,name,company").eq("organization_id", organizationId).order("name"),
@@ -168,7 +171,7 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
   const selectedTasks = tasks.filter((task) => task.project_id === selectedProjectId);
   const completedTasks = selectedTasks.filter((task) => task.status === "done").length;
 
-  async function createProject(event: React.FormEvent<HTMLFormElement>) {
+  async function createProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canManage || !projectForm.customer_id || !projectForm.name.trim()) return;
     setSaving(true);
@@ -235,8 +238,22 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
     setSaving(false);
   }
 
-  async function updateTaskStatus(task: Task, status: TaskStatus) {
+  async function updateProjectStatus(status: ProjectStatus) {
+    if (!selectedProject || !canManage) return;
+    const { data, error: updateError } = await supabase.from("projects").update({ status }).eq("id", selectedProject.id).eq("organization_id", organizationId).select("*").single();
+    if (updateError) setError(updateError.message);
+    else setProjects((current) => current.map((project) => project.id === data.id ? data : project));
+  }
+
+  async function updateMilestoneStatus(milestone: Milestone, status: "pending" | "in_progress" | "completed" | "cancelled") {
     if (!canManage) return;
+    const { data, error: updateError } = await supabase.from("project_milestones").update({ status, completed_at: status === "completed" ? new Date().toISOString() : null }).eq("id", milestone.id).eq("organization_id", organizationId).select("*").single();
+    if (updateError) setError(updateError.message);
+    else setMilestones((current) => current.map((item) => item.id === data.id ? data : item));
+  }
+
+  async function updateTaskStatus(task: Task, status: TaskStatus) {
+    if (!canManage && task.assignee_id !== currentUserId) return;
     const { data, error: updateError } = await supabase.from("tasks").update({ status }).eq("id", task.id).eq("organization_id", organizationId).select("*").single();
     if (updateError) setError(updateError.message);
     else setTasks((current) => current.map((item) => item.id === data.id ? data : item));
@@ -287,7 +304,7 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
             <label>Project name<input required maxLength={160} value={projectForm.name} onChange={(event) => setProjectForm((form) => ({ ...form, name: event.target.value }))} placeholder="Website redesign" /></label>
             <label>Client<select required value={projectForm.customer_id} onChange={(event) => setProjectForm((form) => ({ ...form, customer_id: event.target.value }))}><option value="">Choose a client</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}{customer.company ? ` · ${customer.company}` : ""}</option>)}</select></label>
             <label>Project type<select value={projectForm.project_type} onChange={(event) => setProjectForm((form) => ({ ...form, project_type: event.target.value }))}><option value="fixed_price">Fixed price</option><option value="retainer">Monthly retainer</option><option value="hourly">Hourly service</option></select></label>
-            <label>Project manager<select value={projectForm.project_manager_id} onChange={(event) => setProjectForm((form) => ({ ...form, project_manager_id: event.target.value }))}><option value="">Unassigned</option>{members.map((member) => <option key={member.user_id} value={member.user_id}>{member.full_name || member.user_id.slice(0, 8)} · {label(member.role)}</option>)}</select></label>
+            <label>Project manager<select value={projectForm.project_manager_id} onChange={(event) => setProjectForm((form) => ({ ...form, project_manager_id: event.target.value }))}><option value="">Unassigned</option>{members.filter((member) => ["owner", "admin", "manager"].includes(member.role)).map((member) => <option key={member.user_id} value={member.user_id}>{member.full_name || member.user_id.slice(0, 8)} · {label(member.role)}</option>)}</select></label>
             <label>Due date<input type="date" value={projectForm.due_date} onChange={(event) => setProjectForm((form) => ({ ...form, due_date: event.target.value }))}/></label>
             <label>Budget<input type="number" min="0" step="1000" value={projectForm.budget} onChange={(event) => setProjectForm((form) => ({ ...form, budget: event.target.value }))}/></label>
             <label>Currency<input maxLength={3} minLength={3} value={projectForm.currency} onChange={(event) => setProjectForm((form) => ({ ...form, currency: event.target.value.toUpperCase() }))}/></label>
@@ -314,7 +331,7 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
               {canManage && <form className="inline-create-form" onSubmit={createTask}>
                 <input required maxLength={200} value={taskForm.title} onChange={(event) => setTaskForm((form) => ({ ...form, title: event.target.value }))} placeholder="Add a task…"/>
                 <select aria-label="Task priority" value={taskForm.priority} onChange={(event) => setTaskForm((form) => ({ ...form, priority: event.target.value }))}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select>
-                <select aria-label="Assign task" value={taskForm.assignee_id} onChange={(event) => setTaskForm((form) => ({ ...form, assignee_id: event.target.value }))}><option value="">Unassigned</option>{members.map((member) => <option key={member.user_id} value={member.user_id}>{member.full_name || member.user_id.slice(0, 8)}</option>)}</select>
+                <select aria-label="Assign task" value={taskForm.assignee_id} onChange={(event) => setTaskForm((form) => ({ ...form, assignee_id: event.target.value }))}><option value="">Unassigned</option>{members.filter((member) => member.role !== "viewer").map((member) => <option key={member.user_id} value={member.user_id}>{member.full_name || member.user_id.slice(0, 8)}</option>)}</select>
                 <button className="primary-button" disabled={saving}><Plus size={14}/></button>
               </form>}
               {detailLoading ? <div className="projects-loading">Loading tasks…</div> : selectedTasks.length ? <div className="project-task-list">
@@ -322,7 +339,7 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
                   const taskComments = comments.filter((comment) => comment.task_id === task.id);
                   return <article className="project-task" key={task.id}>
                     <div className="project-task-main"><span className={`task-priority priority-${task.priority}`}>{label(task.priority)}</span><strong>{task.title}</strong><small>{task.assignee_id ? memberById.get(task.assignee_id)?.full_name ?? "Assigned member" : "Unassigned"} · {task.due_at ? new Date(task.due_at).toLocaleDateString("id-ID") : "No deadline"}</small></div>
-                    {canManage ? <select aria-label={`Status for ${task.title}`} value={task.status} onChange={(event) => void updateTaskStatus(task, event.target.value as TaskStatus)}>{taskStatuses.map((status) => <option key={status} value={status}>{label(status)}</option>)}</select> : <span className={`task-status status-${task.status}`}>{label(task.status)}</span>}
+                    {canManage || task.assignee_id === currentUserId ? <select aria-label={`Status for ${task.title}`} value={task.status} onChange={(event) => void updateTaskStatus(task, event.target.value as TaskStatus)}>{taskStatuses.map((status) => <option key={status} value={status}>{label(status)}</option>)}</select> : <span className={`task-status status-${task.status}`}>{label(task.status)}</span>}
                     <div className="task-comments"><div className="task-comments-heading"><MessageSquare size={13}/>{taskComments.length} comments</div>
                       {taskComments.map((comment) => <p className="task-comment" key={comment.id}>{comment.body}<time>{new Date(comment.created_at).toLocaleString("id-ID")}</time></p>)}
                       <form className="task-comment-form" onSubmit={(event) => void addComment(event, task.id)}><input aria-label={`Comment on ${task.title}`} value={commentDrafts[task.id] ?? ""} onChange={(event) => setCommentDrafts((current) => ({ ...current, [task.id]: event.target.value }))} placeholder="Write a team update…"/><button type="submit" disabled={!(commentDrafts[task.id] ?? "").trim()} aria-label="Send comment"><MessageSquare size={14}/></button></form>
@@ -335,7 +352,7 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
             <aside className="project-section milestones-section">
               <div className="project-section-heading"><div><h4>Milestones</h4><p>Key delivery checkpoints.</p></div><span>{milestones.length}</span></div>
               {canManage && <form className="milestone-create-form" onSubmit={createMilestone}><input required maxLength={160} value={milestoneTitle} onChange={(event) => setMilestoneTitle(event.target.value)} placeholder="Add a milestone…"/><button className="secondary-button" disabled={saving}><Plus size={14}/></button></form>}
-              {milestones.length ? <div className="milestone-list">{milestones.map((milestone) => <div className="milestone-row" key={milestone.id}><span className={milestone.status === "completed" ? "milestone-check done" : "milestone-check"}>{milestone.status === "completed" ? <CheckCircle2 size={15}/> : <Circle size={15}/>}</span><div><strong>{milestone.title}</strong><small>{milestone.due_date ? formatDate(milestone.due_date) : label(milestone.status)}</small></div></div>)}</div> : <div className="projects-empty-inline">No milestones added.</div>}
+              {milestones.length ? <div className="milestone-list">{milestones.map((milestone) => <div className="milestone-row" key={milestone.id}><span className={milestone.status === "completed" ? "milestone-check done" : "milestone-check"}>{milestone.status === "completed" ? <CheckCircle2 size={15}/> : <Circle size={15}/>}</span><div><strong>{milestone.title}</strong><small>{milestone.due_date ? formatDate(milestone.due_date) : label(milestone.status)}</small>{canManage && <select aria-label={`Status for ${milestone.title}`} value={milestone.status} onChange={(event) => void updateMilestoneStatus(milestone, event.target.value as "pending" | "in_progress" | "completed" | "cancelled")}><option value="pending">Pending</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select>}</div></div>)}</div> : <div className="projects-empty-inline">No milestones added.</div>}
             </aside>
           </div>
         </div>
