@@ -124,3 +124,26 @@ The connected Supabase project was inspected after the repository changes:
 ## 10. Updated conclusion
 
 The application foundation has improved and the preview deployment is healthy, but Nexus Agency is not workplace-ready. The two live Auth warnings, lack of agency project domains, missing client portal, lack of role-based browser E2E, and incomplete operational recovery remain release blockers.
+
+
+## 11. Agency project schema — 2026-12-26
+
+Migration `20261226060807_agency_project_engine` was applied to the connected Supabase project and the matching migration file is tracked in the feature branch.
+
+New tables:
+- `projects` linked to existing customers with same-organization composite foreign keys.
+- `project_milestones` linked to projects.
+- `tasks` with same-organization assignee constraints and same-project subtask constraints.
+- `task_comments` linked to a task, project, and organization.
+
+All four tables have RLS enabled. Anonymous table access is revoked. Authenticated users receive only the required table privileges and narrow column-level UPDATE grants; organization and parent relationship columns cannot be updated through ordinary table UPDATE requests. Project, milestone, and task changes are captured by the existing audit trigger.
+
+A rollback-only SQL integration exercise created temporary test identities and two organizations, then verified:
+- An organization owner sees only the organization's project rows.
+- An assigned member can update the assigned task.
+- An unassigned member cannot update that task.
+- A non-manager cannot create a project.
+- Organization and project relationship columns do not have UPDATE privileges.
+- A member can add a task comment.
+
+All test fixtures were rolled back. This is an ad hoc database verification, not yet a committed repeatable CI integration test. A 42-assertion pgTAP metadata/security test is being added in the feature branch.

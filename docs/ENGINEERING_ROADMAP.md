@@ -45,7 +45,13 @@
 **Exit:** complete lead-to-won-client workflow with tenant and role tests.
 
 ## Phase 3 — Project and task engine
-- Add projects, project members, milestones, tasks, subtasks, comments, and templates.
+**Status: database foundation applied; user interface is under review.**
+- [x] Add tenant-scoped projects linked to existing customers.
+- [x] Add milestones, tasks, subtasks, and task comments.
+- [x] Add RLS, composite tenant foreign keys, audit triggers, and column-level update grants.
+- [x] Generate database TypeScript types from the live schema.
+- [ ] Add project templates and starter workflows.
+- [ ] Complete project/task UI and browser regression tests.
 - Add web-development and digital-marketing starter templates.
 - Support fixed-price and retainer project types.
 - Add project board, list, and detail views.
