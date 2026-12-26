@@ -285,6 +285,7 @@ export default function Dashboard() {
       const { data, error } = await supabase.from("organizations").insert({ name, slug, created_by: user.id }).select("id").single();
       if (error) throw error;
       setIsCreatingWorkspace(false);
+      setOrgName("");
       await loadWorkspace(user.id, data.id);
       notify("Workspace created.");
     } catch (error) { notify(friendlyError(error)); }
@@ -525,6 +526,7 @@ export default function Dashboard() {
       const { error } = await supabase.from("organizations").update({ name }).eq("id", organization.id);
       if (error) throw error;
       setOrganization({ ...organization, name });
+      setWorkspaces((current) => current.map((workspace) => workspace.id === organization.id ? { ...workspace, name } : workspace));
       notify("Workspace name updated.");
     } catch (error) {
       notify(friendlyError(error));
