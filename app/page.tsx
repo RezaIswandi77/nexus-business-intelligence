@@ -10,26 +10,11 @@ import {
   MoreHorizontal, Plus, Search, Settings2, Sparkles, Target, TrendingUp, Users, X, Zap, Trash2, Pencil
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import type { PostgrestResponse } from "@supabase/supabase-js";
+import { fetchAllPages } from "@/lib/supabase/pagination";
 import { navItems } from "@/lib/nexus/navigation";
 import { serializeCsv } from "@/lib/nexus/csv";
 import { ProjectsPanel } from "@/modules/projects/ProjectsPanel";
 import { TasksOverview } from "@/modules/projects/TasksOverview";
-
-const DATA_PAGE_SIZE = 500;
-
-async function fetchAllPages<T>(
-  fetchPage: (from: number, to: number) => PromiseLike<PostgrestResponse<T>>,
-): Promise<T[]> {
-  const rows: T[] = [];
-  for (let from = 0; ; from += DATA_PAGE_SIZE) {
-    const { data, error } = await fetchPage(from, from + DATA_PAGE_SIZE - 1);
-    if (error) throw error;
-    const page = data ?? [];
-    rows.push(...page);
-    if (page.length < DATA_PAGE_SIZE) return rows;
-  }
-}
 
 export default function Dashboard() {
   const supabase = useMemo(() => createClient(), []);
