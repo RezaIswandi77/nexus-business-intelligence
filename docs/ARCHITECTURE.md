@@ -1,6 +1,6 @@
 # Nexus Business Intelligence — Architecture Notes
 
-> This document describes the current high-level design from the implemented project capabilities. It is not a substitute for reviewing the source code, SQL migrations, or RLS policies.
+> This document describes the implemented design. It is not a substitute for reviewing source code, SQL migrations, or RLS policies.
 
 ## System context
 
@@ -13,18 +13,23 @@ flowchart LR
     DB --> R[RLS policies]
     DB --> AU[Audit events]
     N --> V[Pipeline and conversion summaries]
+    N --> EF[Invite Edge Function]
+    EF --> A
+    EF --> DB
 ```
 
 ## Main responsibility boundaries
 
 | Layer | Responsibility |
 | --- | --- |
-| Next.js application | UI, routing, and application workflows |
-| Supabase Auth | Email/password identity and session lifecycle |
-| PostgreSQL | Persistent organizations, memberships, leads, deals, and related records |
-| Row Level Security | Database-enforced organization data boundaries |
-| Audit event capture | Records selected data-change events |
-| Summary queries | Derives pipeline and conversion indicators from persisted records |
+| Next.js application | UI, routing, workspace switching, and application workflows |
+| Supabase Auth | Email/password identity, confirmation, recovery, and session lifecycle |
+| PostgreSQL | Organizations, memberships, leads, deals, customers, activities, targets, and invitations |
+| Row Level Security | Database-enforced organization boundaries and role-based writes |
+| Private schema | Security-definer helpers that must not be exposed as public RPCs |
+| Edge Function | Authorization and email delivery for workspace invitations |
+| Audit capture | Records selected lead, deal, and customer changes |
+| Summary queries | Pipeline and conversion indicators derived from persisted records |
 
 ## Authentication and request lifecycle
 
@@ -32,7 +37,7 @@ flowchart LR
 sequenceDiagram
     actor User
     participant Browser
-    participant Next as Next.js middleware / app
+    participant Next as Next.js app
     participant Auth as Supabase Auth
     participant DB as PostgreSQL + RLS
 
@@ -40,60 +45,83 @@ sequenceDiagram
     Browser->>Next: Submit credentials
     Next->>Auth: Authenticate
     Auth-->>Next: Session
-    Next-->>Browser: Authenticated response / cookies
+    Next-->>Browser: Session cookies
     Browser->>Next: Request workspace data
-    Next->>DB: Query using user session context
-    DB->>DB: Evaluate RLS policies
+    Next->>DB: Query with user session
+    DB->>DB: Evaluate membership and RLS policies
     DB-->>Next: Authorized rows only
-    Next-->>Browser: Render workspace data
+    Next-->>Browser: Render workspace
 ```
 
-The exact behavior of individual routes and server/client boundaries should be confirmed in the corresponding source files before extending the flow.
+Password recovery uses Supabase Auth's recovery email, the shared `/auth/callback` route, and `/reset-password` to validate and update the new password.
+
+## Multi-tenant workspace model
+
+- A user can belong to multiple organizations through `memberships`.
+- The workspace selector loads all memberships and lets the user switch organizations.
+- Data queries are scoped to the active organization.
+- Switching clears the previous workspace's data while the new workspace loads.
+- A request sequence guard prevents an older workspace request from overwriting a newer selection.
+- A user with an existing workspace can create another workspace without losing the previous membership.
+
+The client-selected organization is not trusted as an authorization boundary. PostgreSQL membership checks and RLS remain authoritative.
+
+## Invitation lifecycle
+
+```mermaid
+sequenceDiagram
+    actor Admin
+    participant App
+    participant Edge as invite-workspace-member
+    participant Auth as Supabase Auth
+    participant DB as PostgreSQL
+
+    Admin->>App: Invite email and role
+    App->>Edge: Authenticated request
+    Edge->>DB: Verify actor membership and role
+    Edge->>Auth: Send invite, confirmation, or magic link
+    Auth-->>User: Email link
+    User->>App: Open auth callback
+    App->>Auth: Verify code / token
+    App->>DB: accept_workspace_invitation RPC
+    DB->>DB: Verify email, expiry, status, and membership
+    DB-->>App: Invitation accepted
+```
+
+New accounts are linked through the Auth confirmation flow. Existing accounts receive a magic link; the acceptance RPC verifies that the signed-in account email matches the invitation.
 
 ## Data domain
-
-The current database domain includes:
 
 - **Identity:** profiles
 - **Tenant boundary:** organizations and memberships
 - **Sales records:** customers, leads, deals, activities, and sales targets
 - **Traceability:** audit logs
+- **Collaboration:** workspace invitations
 
-Conceptual relationship map:
-
-```mermaid
-erDiagram
-    ORGANIZATIONS ||--o{ MEMBERSHIPS : has
-    PROFILES ||--o{ MEMBERSHIPS : joins
-    ORGANIZATIONS ||--o{ CUSTOMERS : owns
-    ORGANIZATIONS ||--o{ LEADS : scopes
-    ORGANIZATIONS ||--o{ DEALS : scopes
-    ORGANIZATIONS ||--o{ ACTIVITIES : scopes
-    ORGANIZATIONS ||--o{ SALES_TARGETS : defines
-    ORGANIZATIONS ||--o{ AUDIT_LOGS : records
-    CUSTOMERS o|--o{ DEALS : associated_with
-    LEADS o|--o{ DEALS : converted_into
-```
-
-This is a domain-level overview, not a generated schema diagram. Verify actual foreign keys and nullability in the SQL migrations.
+Composite foreign keys prevent a lead, deal, or activity from referencing a customer or related record in a different organization.
 
 ## Security model
 
 - RLS is enabled on application tables.
-- Organization membership is used as the tenant boundary.
-- Security helper functions are placed in a non-exposed `private` schema.
-- Browser code must use only public/publishable credentials.
-- Never commit service-role keys, database passwords, or other secrets.
-- Test authorization with at least two independent users and organizations; a successful UI flow alone does not prove tenant isolation.
+- Anonymous API users have no direct privileges on application tables.
+- Organization membership is the tenant boundary.
+- Security-definer helpers are placed in the non-exposed `private` schema.
+- Public RPC functions are invoker-only wrappers with explicit grants.
+- The timestamp trigger function is not directly executable by API roles.
+- Browser code uses only publishable credentials; service-role keys remain server-side.
+- Generated Supabase types in `types/database.ts` keep the client schema contract aligned with the live database.
 
-## Engineering constraints and next steps
+## Database tests and migrations
 
-1. Add automated tests for authentication and cross-organization access.
-2. Add integration tests for lead and deal lifecycle transitions.
-3. Verify audit-event coverage and retention expectations.
-4. Document database migrations and recovery procedures.
-5. Add production observability and error reporting before real customer workloads.
+- `supabase/tests/security.test.sql` contains 33 pgTAP assertions for function grants, anonymous access, and RLS enablement.
+- Transactional smoke tests also verified cross-tenant read/write isolation, audit triggers, invitation acceptance, and the timestamp trigger after grant revocation.
+- `20261222051326_initial_nexus_schema.sql` is the squashed bootstrap baseline.
+- Later migration files are no-op compatibility markers that preserve the 19 version numbers already applied to the live Supabase project. They are not the original historical deltas.
+- Read [supabase/README.md](../supabase/README.md) before changing migrations.
 
-## Source of truth
+## Remaining engineering work
 
-The implementation and SQL migrations are authoritative. If this document and the code disagree, update this document after verifying the behavior in source.
+1. Add browser-level end-to-end tests for each role.
+2. Verify SMTP, redirect allowlists, and production Auth security settings.
+3. Test a clean local Supabase reset and a real backup restore.
+4. Add monitoring and incident-response procedures.

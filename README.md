@@ -6,19 +6,18 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Status-Active%20Development-2563eb?style=for-the-badge" alt="Active development" />
+  <a href="https://nexus-business-intelligence-weld.vercel.app">Live app</a> ·
+  <a href="https://github.com/RezaIswandi77/nexus-business-intelligence/actions/workflows/quality.yml">CI checks</a> ·
+  <a href="docs/ARCHITECTURE.md">Architecture</a> ·
+  <a href="docs/PRODUCTION_CHECKLIST.md">Production checklist</a>
+</p>
+
+<p align="center">
+  <img src="https://github.com/RezaIswandi77/nexus-business-intelligence/actions/workflows/quality.yml/badge.svg?branch=main" alt="Quality checks" />
   <img src="https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=next.js" alt="Next.js 15" />
   <img src="https://img.shields.io/badge/React-19-149eca?style=for-the-badge&logo=react" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-Strict-3178c6?style=for-the-badge&logo=typescript" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Supabase-PostgreSQL-3ecf8e?style=for-the-badge&logo=supabase" alt="Supabase and PostgreSQL" />
-</p>
-
-<p align="center">
-  <a href="#-product-overview">Overview</a> ·
-  <a href="#-capabilities">Capabilities</a> ·
-  <a href="#-architecture--security">Architecture</a> ·
-  <a href="#-run-locally">Run locally</a> ·
-  <a href="#-roadmap">Roadmap</a>
 </p>
 
 ---
@@ -27,24 +26,24 @@
 
 Nexus Business Intelligence is a sales-operations workspace for small teams that need one place to track prospects, customers, deals, follow-ups, and the activity behind their pipeline.
 
-The current app includes email/password authentication, workspace onboarding, organization-scoped records, team roles, invitation handling, audit events, and sales summaries.
+The app includes email/password authentication, password recovery, multiple workspaces, organization-scoped records, team roles, invitation handling, audit events, and sales summaries.
 
-> **Project status:** active portfolio project. Core workflows are implemented, but full end-to-end QA, operational recovery, and production hardening are still in progress. Do not use it as a production CRM for real customer data yet.
+> **Project status:** active engineering project. Core workflows are implemented and deployed, but full end-to-end role testing, production Auth configuration, operational recovery, and monitoring are still outstanding. Do not use it as a production CRM for real customer data yet.
 
 ## ✦ Capabilities
 
 | Area | Current implementation |
 | --- | --- |
-| Identity | Supabase email/password sign-up, sign-in, session refresh, and confirmation callback |
-| Workspaces | Organization creation and owner membership bootstrap |
+| Identity | Email/password sign-up and sign-in, confirmation callback, password reset, session refresh |
+| Workspaces | Create multiple organizations, switch between memberships, owner membership bootstrap |
 | Leads | Create, edit, delete, search, filter, and update lead status |
 | Customers | Customer directory, create/edit, status changes, search, and CSV export |
 | Deals | Create/edit, stage progression, probability, won/lost values, and CSV export |
 | Activities | Tasks, calls, meetings, email follow-ups, due dates, completion, and deletion |
-| Team | Workspace member list, invitations, role changes, and access removal |
+| Team | Member list, role changes, access removal, and invitations for new or existing accounts |
 | Analytics | Pipeline distribution, conversion summary, won revenue, and monthly sales target |
 | Auditability | Database audit events for lead, deal, and customer changes |
-| Access control | Row Level Security and role checks at the database boundary |
+| Access control | Organization-scoped RLS, role checks, private-schema helpers, and revoked anonymous table access |
 
 ## ⌘ Architecture & security
 
@@ -53,6 +52,7 @@ The current app includes email/password authentication, workspace onboarding, or
 - React 19
 - TypeScript
 - Supabase SSR session handling
+- Generated database types in `types/database.ts`
 
 **Data and identity**
 - Supabase Auth
@@ -60,47 +60,53 @@ The current app includes email/password authentication, workspace onboarding, or
 - Row Level Security (RLS)
 - Organization membership and role-based policies
 - Private-schema security helper functions
+- Workspace invitations and audit events
 
-**Interface and delivery**
-- Responsive custom CSS
-- Lucide icons
+**Delivery and quality**
 - Vercel deployment
-- GitHub Actions quality workflow
+- GitHub Actions: `npm ci`, dependency audit, ESLint, TypeScript, and production build
+- npm lockfile for reproducible dependency installation
+- 33 pgTAP security and RLS assertions
 
 Security-related implementation choices:
 - Application tables have RLS enabled.
 - Organization access is checked in PostgreSQL, not trusted from a client-supplied organization ID.
 - Privileged database helpers live in the non-exposed `private` schema.
-- Public RPC functions are invoker-only wrappers with explicit grants.
+- Public RPC functions use invoker security and explicit grants.
+- Anonymous API users have no direct privileges on application tables.
 - The browser uses a publishable key; service-role and secret keys must never be exposed client-side.
 
-See [Architecture notes](docs/ARCHITECTURE.md) and [Security policy](SECURITY.md).
+See [Architecture notes](docs/ARCHITECTURE.md), [Security policy](SECURITY.md), and the [Supabase setup notes](supabase/README.md).
 
 ## 🚀 Run locally
 
 ### Requirements
-- Node.js 22+
-- A Supabase project with the Nexus schema and migrations applied
+- Node.js 22.x
+- npm
+- Supabase CLI
+- Docker Desktop or a compatible Docker runtime
 
 ### Setup
 
 ```bash
 git clone https://github.com/RezaIswandi77/nexus-business-intelligence.git
 cd nexus-business-intelligence
-npm install
+npm ci
 cp .env.example .env.local
+supabase start
+supabase db reset
 ```
 
-Set these values in `.env.local`:
+Get the local Supabase URL and publishable/anon key from `supabase status`, then set them in `.env.local`:
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-local-publishable-key
 ```
 
 The application accepts `NEXT_PUBLIC_SUPABASE_ANON_KEY` as a legacy fallback. Use a publishable key for new projects.
 
-Start the development server:
+Start the application:
 
 ```bash
 npm run dev
@@ -108,9 +114,11 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+For the invitation Edge Function and database migration strategy, read [supabase/README.md](supabase/README.md).
+
 ## ◉ Data model
 
-The live Supabase project contains:
+The database contains:
 - Organizations, profiles, and memberships
 - Customers and leads
 - Deals and activities
@@ -118,31 +126,31 @@ The live Supabase project contains:
 - Audit logs
 - Workspace invitations
 
-The database uses composite foreign keys to keep related customer, lead, deal, and activity records inside the same organization. Review the SQL migrations and RLS policies before adapting the schema.
+Composite foreign keys keep related customer, lead, deal, and activity records inside the same organization. The [schema snapshot](supabase/schema_snapshot.sql) is provided for inspection; the executable bootstrap baseline lives in `supabase/migrations`.
 
 ## 🧭 Roadmap
 
-- [x] Authentication and workspace onboarding
-- [x] Leads, customers, and deal workflows
-- [x] Activities and monthly sales targets
-- [x] Team role administration and invitation flow
+- [x] Authentication, email confirmation, and password recovery
+- [x] Multiple workspace creation and switching
+- [x] Leads, customers, deals, activities, and sales targets
+- [x] Team roles and invitations for new and existing accounts
 - [x] Audit-event capture and owner/admin audit view
 - [x] Organization-scoped RLS and private security helpers
-- [x] Harden public database function execution
-- [ ] Reconcile the full live database migration history with the repository
-- [ ] Add automated RLS and application integration tests
-- [ ] Complete multi-workspace switching and end-to-end QA
-- [ ] Production observability, backup/recovery, and security review
+- [x] Revoke anonymous table access and harden trigger function grants
+- [x] 33 pgTAP database security assertions
+- [x] Squashed database bootstrap baseline aligned with live migration versions
+- [ ] End-to-end tests across owner, admin, manager, sales, and viewer roles
+- [ ] Enable production leaked-password protection and shorten Auth OTP expiry
+- [ ] Production SMTP, monitoring, backup/recovery, and incident response
 
 ## ⚠️ Production considerations
 
-Nexus is not yet production-ready. Before using real customer data:
-1. Verify signup, confirmation, login, logout, and session recovery with real test accounts.
-2. Test organization isolation with users in separate workspaces.
-3. Test each role against every read/write/delete operation.
-4. Verify invitations for both new accounts and existing accounts.
-5. Add automated integration tests and complete a security review.
-6. Document backups, recovery, monitoring, and incident response.
+Nexus is deployed, but it is not yet production-ready. Before using real customer data:
+1. Complete the manual Supabase Auth settings in [the production checklist](docs/PRODUCTION_CHECKLIST.md).
+2. Verify email delivery and redirect allowlists with real test accounts.
+3. Run end-to-end tests for every role and cross-organization access.
+4. Test a clean local Supabase reset and a restore from backup.
+5. Add production monitoring and incident-response procedures.
 
 ## About the build
 
