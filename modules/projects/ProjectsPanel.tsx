@@ -46,13 +46,14 @@ function formatDate(value: string | null) {
   });
 }
 
-function label(value: string) {
+function memberRoleLabel(value: string) {\n  if (value === "manager") return "Project manager";\n  if (value === "sales") return "Team member";\n  return label(value);\n}\n\nfunction label(value: string) {
   return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 export function ProjectsPanel({ organizationId, role }: { organizationId: string; role: string }) {
   const supabase = useMemo(() => createClient(), []);
   const canManage = ["owner", "admin", "manager"].includes(role);
+  const canComment = ["owner", "admin", "manager", "sales"].includes(role);
   const [projects, setProjects] = useState<Project[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
@@ -264,7 +265,7 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
   }
 
   async function updateTaskStatus(task: Task, status: TaskStatus) {
-    if (!canManage && task.assignee_id !== currentUserId) return;
+    if (!canManage && (role === "viewer" || task.assignee_id !== currentUserId)) return;
     const { data, error: updateError } = await supabase.from("tasks").update({ status, completed_at: status === "done" ? new Date().toISOString() : null }).eq("id", task.id).eq("organization_id", organizationId).select("*").single();
     if (updateError) setError(updateError.message);
     else setTasks((current) => current.map((item) => item.id === data.id ? data : item));
@@ -315,7 +316,7 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
             <label>Project name<input required maxLength={160} value={projectForm.name} onChange={(event) => setProjectForm((form) => ({ ...form, name: event.target.value }))} placeholder="Website redesign" /></label>
             <label>Client<select required value={projectForm.customer_id} onChange={(event) => setProjectForm((form) => ({ ...form, customer_id: event.target.value }))}><option value="">Choose a client</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}{customer.company ? ` · ${customer.company}` : ""}</option>)}</select></label>
             <label>Project type<select value={projectForm.project_type} onChange={(event) => setProjectForm((form) => ({ ...form, project_type: event.target.value }))}><option value="fixed_price">Fixed price</option><option value="retainer">Monthly retainer</option><option value="hourly">Hourly service</option></select></label>
-            <label>Project manager<select value={projectForm.project_manager_id} onChange={(event) => setProjectForm((form) => ({ ...form, project_manager_id: event.target.value }))}><option value="">Unassigned</option>{members.filter((member) => ["owner", "admin", "manager"].includes(member.role)).map((member) => <option key={member.user_id} value={member.user_id}>{member.full_name || member.user_id.slice(0, 8)} · {label(member.role)}</option>)}</select></label>
+            <label>Project manager<select value={projectForm.project_manager_id} onChange={(event) => setProjectForm((form) => ({ ...form, project_manager_id: event.target.value }))}><option value="">Unassigned</option>{members.filter((member) => ["owner", "admin", "manager"].includes(member.role)).map((member) => <option key={member.user_id} value={member.user_id}>{member.full_name || member.user_id.slice(0, 8)} · {memberRoleLabel(member.role)}</option>)}</select></label>
             <label>Due date<input type="date" value={projectForm.due_date} onChange={(event) => setProjectForm((form) => ({ ...form, due_date: event.target.value }))}/></label>
             <label>Budget<input type="number" min="0" step="1000" value={projectForm.budget} onChange={(event) => setProjectForm((form) => ({ ...form, budget: event.target.value }))}/></label>
             <label>Currency<input pattern="[A-Za-z]{3}" maxLength={3} minLength={3} value={projectForm.currency} onChange={(event) => setProjectForm((form) => ({ ...form, currency: event.target.value.toUpperCase() }))}/></label>
@@ -352,10 +353,10 @@ export function ProjectsPanel({ organizationId, role }: { organizationId: string
                   const taskComments = comments.filter((comment) => comment.task_id === task.id);
                   return <article className="project-task" key={task.id}>
                     <div className="project-task-main"><span className={`task-priority priority-${task.priority}`}>{label(task.priority)}</span><strong>{task.title}</strong><small>{task.assignee_id ? memberById.get(task.assignee_id)?.full_name ?? "Assigned member" : "Unassigned"} · {task.due_at ? new Date(task.due_at).toLocaleDateString("id-ID") : "No deadline"}</small></div>
-                    {canManage || task.assignee_id === currentUserId ? <select aria-label={`Status for ${task.title}`} value={task.status} onChange={(event) => void updateTaskStatus(task, event.target.value as TaskStatus)}>{taskStatuses.map((status) => <option key={status} value={status}>{label(status)}</option>)}</select> : <span className={`task-status status-${task.status}`}>{label(task.status)}</span>}
+                    {canManage || (role !== "viewer" && task.assignee_id === currentUserId) ? <select aria-label={`Status for ${task.title}`} value={task.status} onChange={(event) => void updateTaskStatus(task, event.target.value as TaskStatus)}>{taskStatuses.map((status) => <option key={status} value={status}>{label(status)}</option>)}</select> : <span className={`task-status status-${task.status}`}>{label(task.status)}</span>}
                     <div className="task-comments"><div className="task-comments-heading"><MessageSquare size={13}/>{taskComments.length} comments</div>
                       {taskComments.map((comment) => <p className="task-comment" key={comment.id}>{comment.body}<time>{new Date(comment.created_at).toLocaleString("id-ID")}</time></p>)}
-                      <form className="task-comment-form" onSubmit={(event) => void addComment(event, task.id)}><input aria-label={`Comment on ${task.title}`} value={commentDrafts[task.id] ?? ""} onChange={(event) => setCommentDrafts((current) => ({ ...current, [task.id]: event.target.value }))} placeholder="Write a team update…"/><button type="submit" disabled={!(commentDrafts[task.id] ?? "").trim()} aria-label="Send comment"><MessageSquare size={14}/></button></form>
+                      {canComment && <form className="task-comment-form" onSubmit={(event) => void addComment(event, task.id)}><input aria-label={`Comment on ${task.title}`} value={commentDrafts[task.id] ?? ""} onChange={(event) => setCommentDrafts((current) => ({ ...current, [task.id]: event.target.value }))} placeholder="Write a team update…"/><button type="submit" disabled={!(commentDrafts[task.id] ?? "").trim()} aria-label="Send comment"><MessageSquare size={14}/></button></form>}
                     </div>
                   </article>;
                 })}
