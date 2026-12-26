@@ -30,7 +30,7 @@ The product direction connects the agency lifecycle: lead acquisition → client
 
 > **Implementation status:** the repository currently contains the earlier CRM foundation (workspaces, leads, customers, deals, activities, team membership, invitations, audit events, and sales summaries). Project management, client portal, and agency finance are planned domains, not implemented features yet. Production readiness is not established; do not use the deployed app for real client data until the production checklist is verified.
 
-Read the [Product Specification](docs/PRODUCT_SPEC.md), [Engineering Roadmap](docs/ENGINEERING_ROADMAP.md), and [Initial Engineering Audit](docs/INITIAL_ENGINEERING_AUDIT.md).
+Read the [Product Specification](docs/PRODUCT_SPEC.md), [Engineering Roadmap](docs/ENGINEERING_ROADMAP.md), [Initial Engineering Audit](docs/INITIAL_ENGINEERING_AUDIT.md), [Security Baseline](docs/SECURITY_BASELINE.md), [Maintainability Standards](docs/MAINTAINABILITY.md), and [Production Checklist](docs/PRODUCTION_CHECKLIST.md).
 
 ## ✦ Capabilities
 
