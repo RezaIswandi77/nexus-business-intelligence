@@ -1,4 +1,5 @@
-import type { PostgrestResponse, SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAllPages } from "@/lib/supabase/pagination";
 import type { Database } from "@/types/database";
 import type {
   CreateMilestoneInput,
@@ -18,20 +19,6 @@ import type {
 
 type ProjectClient = SupabaseClient<Database>;
 
-const PAGE_SIZE = 500;
-
-async function fetchAllPages<T>(
-  fetchPage: (from: number, to: number) => PromiseLike<PostgrestResponse<T>>,
-): Promise<T[]> {
-  const rows: T[] = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await fetchPage(from, from + PAGE_SIZE - 1);
-    if (error) throw error;
-    const page = data ?? [];
-    rows.push(...page);
-    if (page.length < PAGE_SIZE) return rows;
-  }
-}
 
 export async function getProjectWorkspaceData(
   supabase: ProjectClient,
