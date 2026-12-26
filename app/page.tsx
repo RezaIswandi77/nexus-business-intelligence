@@ -563,7 +563,7 @@ export default function Dashboard() {
       <button className="primary-button auth-submit" disabled={loading}>{loading ? "Please wait…" : mode === "signin" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link"}</button>
     </form>
     {mode === "signin" && <button type="button" className="auth-switch" onClick={()=>setMode("recovery")}>Forgot your password?</button>}
-    <button type="button" className="auth-switch" onClick={()=>setMode(mode === "signup" ? "signin" : "signup")}>{mode === "signup" ? "Already registered? Sign in" : mode === "recovery" ? "Back to sign in" : "New to Nexus? Create an account"}</button>
+    <button type="button" className="auth-switch" onClick={()=>setMode(mode === "signin" ? "signup" : "signin")}>{mode === "signup" ? "Already registered? Sign in" : mode === "recovery" ? "Back to sign in" : "New to Nexus? Create an account"}</button>
     <small className="auth-foot">Your workspace data is protected by organization-level database policies.</small>
   </section>{notice && <div className="toast"><span>{notice}</span><button onClick={()=>setNotice("")}><X size={15}/></button></div>}</main>;
 
