@@ -116,7 +116,7 @@ Composite foreign keys prevent CRM and project-delivery records from referencing
 ## Database tests and migrations
 
 - The database test suite covers anonymous access, RLS, role restrictions, same-tenant foreign keys, task update boundaries, and completion timestamp behavior.
-- The live database currently has 23 applied migration versions. The repository now includes the previously missing `20261226063514_agency_project_templates.sql`; the new task-hardening migration is pending CI and database application.
+- The live database and repository now contain the same 24 applied migration versions. The previously missing `20261226063514_agency_project_templates.sql` has been restored, and `20261226112706_harden_task_updates_and_template_rpc.sql` enforces task/milestone completion invariants and restricts the unused template RPC.
 - `20261222051326_initial_nexus_schema.sql` is the squashed bootstrap baseline. Historical compatibility markers preserve earlier version numbers; later agency migrations are forward-only.
 - Read [supabase/README.md](../supabase/README.md) before changing migrations.
 
