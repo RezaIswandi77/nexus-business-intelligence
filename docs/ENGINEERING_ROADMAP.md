@@ -9,7 +9,7 @@
 - The CRM application shell and several workflows are still concentrated in `app/page.tsx`; project delivery has started to move into `modules/projects/`.
 - Project, task, milestone, comment, and project-template tables exist in the live schema. Client portal, invoice, payment, and expense domains are not implemented.
 - Existing README explicitly says production use with real customer data is not yet safe.
-- The live database has 23 applied versions. The repository has been reconciled with the previously missing project-template migration; the task-hardening migration is an additional pending forward migration.
+- The live database has 23 applied versions. The repository and live database now share 24 migration versions, including the restored project-template migration and applied task-hardening migration.
 
 ## Phase 0 — Repository and system audit
 **Status: initial inspection completed; runtime validation remains open.**
