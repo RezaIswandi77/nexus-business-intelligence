@@ -26,6 +26,30 @@ export function memberRoleLabel(value: string) {
 }
 
 export function getErrorMessage(error: unknown) {
-  if (error instanceof Error) return error.message;
-  return "Something went wrong. Please try again.";
+  const details = error && typeof error === "object"
+    ? error as { code?: unknown; message?: unknown }
+    : {};
+  const code = typeof details.code === "string" ? details.code : "";
+  const message = error instanceof Error
+    ? error.message.toLowerCase()
+    : typeof details.message === "string"
+      ? details.message.toLowerCase()
+      : "";
+
+  if (code === "42501" || message.includes("row-level security") || message.includes("permission denied")) {
+    return "You do not have permission to perform this action.";
+  }
+  if (code === "23503") {
+    return "A related client, project, or team member is no longer available. Refresh and try again.";
+  }
+  if (code === "23514" || code === "22P02") {
+    return "Some information is invalid. Check the fields and try again.";
+  }
+  if (code === "PGRST116") {
+    return "This record is no longer available. Refresh the page and try again.";
+  }
+  if (message.includes("fetch") || message.includes("network")) {
+    return "Connection problem. Check your internet connection and try again.";
+  }
+  return "We could not complete that action. Please try again.";
 }
