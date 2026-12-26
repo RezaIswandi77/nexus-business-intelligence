@@ -150,6 +150,14 @@ export default function Dashboard() {
       activeWorkspaceIdRef.current = org.id;
       setOrganization(org);
       setWorkspaceName(org.name);
+      setLeads([]);
+      setDeals([]);
+      setCustomers([]);
+      setTeamMembers([]);
+      setAuditLogs([]);
+      setActivities([]);
+      setSalesTarget(null);
+      setTargetAmount("0");
       const today = new Date();
       const monthStart = dateKey(new Date(today.getFullYear(), today.getMonth(), 1));
       const monthEnd = dateKey(new Date(today.getFullYear(), today.getMonth() + 1, 0));
@@ -174,6 +182,7 @@ export default function Dashboard() {
         if (profileError) throw profileError;
         profiles = profileData ?? [];
       }
+      if (loadId !== workspaceLoadIdRef.current) return;
       setTeamMembers(workspaceMembers.map((member) => {
         const profile = profiles.find((item) => item.id === member.user_id);
         return { id: member.user_id, membership_id: member.id, full_name: profile?.full_name ?? null, avatar_url: profile?.avatar_url ?? null, role: member.role, joined_at: member.created_at, is_current_user: member.user_id === uid };
