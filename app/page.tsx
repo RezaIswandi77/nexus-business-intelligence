@@ -10,12 +10,9 @@ import {
   MoreHorizontal, Plus, Search, Settings2, Sparkles, Target, TrendingUp, Users, X, Zap, Trash2, Pencil
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { navItems } from "@/lib/nexus/navigation";
+import { serializeCsv } from "@/lib/nexus/csv";
 
-const navItems: { label: View; icon: typeof LayoutDashboard }[] = [
-  { label: "Overview", icon: LayoutDashboard }, { label: "Leads", icon: Users },
-  { label: "Pipeline", icon: TrendingUp }, { label: "Customers", icon: BriefcaseBusiness },
-  { label: "Analytics", icon: Target }, { label: "Tasks", icon: CalendarDays },
-];
 export default function Dashboard() {
   const supabase = useMemo(() => createClient(), []);
   const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
@@ -76,12 +73,7 @@ export default function Dashboard() {
       notify("No records available to export.");
       return;
     }
-    const escapeCell = (value: string | number | null) => {
-      const raw = String(value ?? "");
-      const safe = typeof value === "string" && /^[\s]*[=+\-@]/.test(raw) ? "'" + raw : raw;
-      return '"' + safe.replace(/"/g, '""') + '"';
-    };
-    const csv = [columns.map(escapeCell).join(","), ...rows.map((row) => row.map(escapeCell).join(","))].join("\r\n");
+    const csv = serializeCsv(columns, rows);
     const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
