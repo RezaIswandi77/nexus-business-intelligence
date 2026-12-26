@@ -2,6 +2,8 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Database } from "@/types/database";
+import type { Lead, Deal, Customer, TeamMember, AuditLog, ActivityItem, SalesTarget, Membership, View } from "@/types/nexus";
+import { money, dateKey, friendlyError } from "@/lib/nexus/format";
 import {
   Activity, ArrowUpRight, Bell, BriefcaseBusiness, CalendarDays,
   ChevronDown, Download, Filter, LayoutDashboard, LogOut, Menu,
@@ -9,27 +11,11 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-type Lead = {
-  id: string; name: string; company: string | null; email: string | null;
-  estimated_value: number | string; status: string; created_at: string;
-};
-type Deal = { id: string; title: string; value: number | string; stage: string; probability: number };
-type Customer = { id: string; name: string; email: string | null; phone: string | null; company: string | null; status: "active" | "inactive" | "prospect"; notes: string | null; created_at: string };
-type TeamMember = { id: string; membership_id: string; full_name: string | null; avatar_url: string | null; role: string; joined_at: string; is_current_user: boolean };
-type AuditLog = { id: number; action: string; entity_type: string; entity_id: string | null; created_at: string };
-type ActivityItem = { id: string; type: string; title: string; description: string | null; due_at: string | null; completed_at: string | null; created_at: string };
-type SalesTarget = { id: string; target_amount: number | string; period_start: string; period_end: string };
-type Membership = { organization_id: string; role: string; created_at: string; organizations: { id: string; name: string; slug: string } | null };
-type View = "Overview" | "Leads" | "Pipeline" | "Customers" | "Analytics" | "Tasks" | "Team" | "Activity" | "Settings";
 const navItems: { label: View; icon: typeof LayoutDashboard }[] = [
   { label: "Overview", icon: LayoutDashboard }, { label: "Leads", icon: Users },
   { label: "Pipeline", icon: TrendingUp }, { label: "Customers", icon: BriefcaseBusiness },
   { label: "Analytics", icon: Target }, { label: "Tasks", icon: CalendarDays },
 ];
-const money = (n: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
-const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-const friendlyError = (e: unknown) => e instanceof Error ? e.message : "Something went wrong. Please try again.";
-
 export default function Dashboard() {
   const supabase = useMemo(() => createClient(), []);
   const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
