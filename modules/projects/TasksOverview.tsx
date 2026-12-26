@@ -54,7 +54,7 @@ export function TasksOverview({ organizationId, role }: { organizationId: string
         .some((value) => value.toLowerCase().includes(query.toLowerCase()));
       if (!matchesQuery) return false;
       if (filter === "open") return task.status !== "done";
-      if (filter === "mine") return Boolean(currentUserId && task.assignee_id === currentUserId);
+      if (filter === "mine") return task.status !== "done" && Boolean(currentUserId && task.assignee_id === currentUserId);
       if (filter === "overdue") return isOverdue(task);
       return true;
     })
