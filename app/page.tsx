@@ -215,10 +215,14 @@ export default function Dashboard() {
     let alive = true;
     supabase.auth.getUser().then(({ data, error }) => {
       if (!alive) return;
-      if (error) notify(error.message);
+      if (error && error.name !== "AuthSessionMissingError") notify(error.message);
       setUser(data.user ? { id: data.user.id, email: data.user.email ?? undefined } : null);
       setAuthLoading(false);
       if (data.user) void loadWorkspace(data.user.id);
+    }).catch((error: unknown) => {
+      if (!alive) return;
+      notify(friendlyError(error));
+      setAuthLoading(false);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!alive) return;
