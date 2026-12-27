@@ -2,7 +2,7 @@
 
 -- Generated from the connected Supabase project on 2026-12-26.
 
--- Reference snapshot through live migration 20261226112706; not a replacement for the executable migration chain.
+-- Reference snapshot through live migration 20261227002527; not a replacement for the executable migration chain.
 -- Project-delivery and template DDL is appended from the corresponding committed forward migrations.
 
 -- Assumes Supabase platform schemas, roles, and auth.users already exist.
@@ -1226,3 +1226,21 @@ create trigger trg_enforce_milestone_completion_timestamp
 revoke execute on function public.create_project_from_template(uuid, uuid, text, text, date, numeric, text, uuid)
   from public, anon, authenticated;
 
+
+-- -----------------------------------------------------------------------------
+-- Project-domain foreign-key indexes (live migration 20261227002527)
+-- -----------------------------------------------------------------------------
+
+create index project_milestones_created_by_idx on public.project_milestones (created_by);
+create index project_milestones_project_org_idx on public.project_milestones (project_id, organization_id);
+create index project_template_tasks_template_org_idx on public.project_template_tasks (template_id, organization_id);
+create index project_templates_created_by_idx on public.project_templates (created_by);
+create index projects_created_by_idx on public.projects (created_by);
+create index projects_customer_org_idx on public.projects (customer_id, organization_id);
+create index projects_org_manager_idx on public.projects (organization_id, project_manager_id);
+create index projects_source_template_org_idx on public.projects (source_template_id, organization_id);
+create index task_comments_created_by_idx on public.task_comments (created_by);
+create index task_comments_task_org_project_idx on public.task_comments (task_id, organization_id, project_id);
+create index tasks_created_by_idx on public.tasks (created_by);
+create index tasks_parent_org_project_idx on public.tasks (parent_task_id, organization_id, project_id);
+create index tasks_project_org_idx on public.tasks (project_id, organization_id);
