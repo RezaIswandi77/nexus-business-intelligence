@@ -10,7 +10,7 @@
 - [x] Invitation acceptance RPC checks email ownership, expiry, and status.
 - [x] RLS and private-schema helper hardening.
 - [x] Anonymous role table privileges revoked.
-- [ ] Current project-delivery pgTAP regression suite passes on the updated migration chain.
+- [x] Current project-delivery pgTAP regression suite passes on the updated migration chain (CI verified on PR head `d1171847`; re-run after subsequent application-code changes).
 - [x] Cross-tenant read/write, audit, invitation, and trigger smoke tests pass in rolled-back transactions.
 - [x] 18 foreign-key lookup indexes added.
 - [x] Generated Supabase TypeScript types wired into browser, server, and middleware clients.
@@ -67,7 +67,8 @@ The live database currently has 24 applied migration versions, and the repositor
 
 - [x] GitHub Actions includes dependency audit, ESLint, TypeScript, production build, local Supabase migration reset, and pgTAP tests.
 - [x] CodeQL and Dependabot workflows are configured.
-- [x] GitHub Actions passed on commit `415f235`: dependency audit, ESLint, TypeScript, production build, clean Supabase migration reset, and pgTAP.
+- [x] GitHub Actions passed on PR head `d1171847`: dependency audit, ESLint, TypeScript, production build, clean Supabase migration reset, and pgTAP.
+- [ ] Re-run all CI checks after CRM service extraction commit `7b1150f`.
 - [x] CodeQL security analysis passed on commit `415f235`.
 - [x] Vercel preview reached READY; `/`, `/reset-password`, and `/invite` returned HTTP 200 with HSTS, nosniff, frame denial, Referrer-Policy, and Permissions-Policy headers.
 - [ ] Verify the updated preview with authenticated owner, manager, sales, and viewer accounts.
