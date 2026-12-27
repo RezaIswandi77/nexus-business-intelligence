@@ -57,7 +57,7 @@ Do not mark the project production-ready until these items have been tested and 
 
 ## Live security and performance scan — 2026-12-27
 
-The connected Supabase project is ACTIVE_HEALTHY and PostgreSQL 17.12. The live advisory scan currently reports:
+The connected Supabase project is ACTIVE_HEALTHY and PostgreSQL 17.12. The organization is on the Free plan. Supabase documents automatic daily backups for Pro/Team/Enterprise only, and PITR as a paid add-on for those plans; on Free, an off-site CLI export and separate Storage object backup are required. Leaked-password protection is also Pro-plan-and-above. The live advisory scan currently reports:
 - [ ] **Leaked Password Protection Disabled** — enable in Supabase Auth security settings.
 - [ ] **Auth OTP long expiry** — reduce email OTP expiry to 900 seconds (or no more than 3,600 seconds).
 - [x] **Public template RPC security-definer warning** — authenticated and anonymous execution has been revoked because the current UI does not call this RPC.
