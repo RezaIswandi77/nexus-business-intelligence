@@ -14,19 +14,24 @@ Initial targets for a small agency deployment (confirm before production launch)
 
 ## 2. Backup configuration checklist
 
-Before production data is accepted:
+**Verified plan at 2026-12-27:** the Supabase organization is on the Free plan. Supabase documentation states that automatic daily database backups are provided for Pro, Team, and Enterprise projects; Free projects should regularly export data with the Supabase CLI and keep off-site copies. PITR is a paid add-on for Pro, Team, and Enterprise, so it is not currently an available recovery control for this project.
 
-1. In Supabase Dashboard, open the project's **Database → Backups** page.
-2. Confirm the active plan's automatic backup frequency and retention period.
-3. Enable PITR if it is available and its retention meets the approved RPO.
-4. Export or otherwise back up Storage objects separately; verify that object metadata and actual object bytes can both be recovered.
-5. Keep recovery credentials and exports outside the application repository, encrypted and access-restricted.
-6. Record the backup timestamp, retention, storage location, and responsible operator in the private operations log.
-7. Re-check backup status after plan changes, project transfers, and major schema releases.
+For the current Free plan:
 
-Do not assume that a successful database backup includes Storage files, Auth provider configuration, Edge Function secrets, or Vercel environment variables.
+1. Generate a logical database export using the official [Supabase backup and restore guide](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore). The documented workflow exports roles, schema, and data separately using `supabase db dump`.
+2. Use the documented commands and the project's database connection string. Do not paste the connection string or database password into GitHub, chat, or this repository.
+3. Store encrypted exports in a private off-site location with access restricted to the project owner. Do not commit exports: data dumps can contain customer records, Auth password hashes, MFA secrets, and refresh tokens.
+4. Back up Storage object bytes separately. Database dumps do not include Storage object contents; metadata alone is not a file backup.
+5. Record the export date, destination, checksum, and responsible operator in a private operations log.
+6. Repeat the export on a schedule appropriate to the RPO. Until automation is configured, a weekly export is the minimum proposed operational cadence, with a fresh export before each production schema release.
+
+If the project is upgraded to Pro or above, confirm the scheduled backup retention in **Database → Backups** and separately evaluate PITR cost. Do not enable PITR without reviewing its recurring cost.
+
+Do not assume that a database export includes Storage objects, Auth provider configuration, Edge Function secrets, Vercel environment variables, or DNS settings.
 
 ## 3. Restore drill (non-production target only)
+
+On the current Free plan there is no scheduled-backup restore point to drill against by default. First create the logical export described above, then restore it into a separate, disposable Supabase project or isolated PostgreSQL/Supabase environment. Never test restoration against the live project. A separate recovery project may incur charges; check its quoted cost before creating it.
 
 Never run a restore drill against the live production project.
 
@@ -44,7 +49,7 @@ A restore drill is complete only when the application works against the recovere
 
 ## 4. Monitoring and alerting
 
-Current baseline check performed on 2026-12-27: Vercel reported no runtime error clusters for the production project during the preceding 7 days. This is an observation, not proof that alerting is configured.
+Current baseline check performed on 2026-12-27: Vercel reported no runtime error clusters for the production project during the preceding 7 days. This is an observation, not proof that alerting is configured. The Supabase organization is on the Free plan; do not assume paid log-drain or monitoring features are available.
 
 Configure and verify alerts for:
 
@@ -81,6 +86,7 @@ Route alerts to an actively monitored owner channel. Define a primary responder 
 | 2026-12-27 | Supabase project reports ACTIVE_HEALTHY; 25 migration versions listed. | Verified |
 | 2026-12-27 | Supabase performance checks report no unindexed foreign keys after migration `20261227002527`. | Verified |
 | 2026-12-27 | Vercel production runtime error query for the preceding 7 days returned no error clusters. | Verified observation |
-| Pending | Backup retention/PITR configuration confirmed in Supabase Dashboard. | Not verified |
-| Pending | Isolated restore drill completed, including Storage and Auth configuration. | Not performed |
+| 2026-12-27 | Supabase organization plan verified as Free; automatic daily backups and PITR are not included in the current plan. | Verified limitation |
+| Pending | Encrypted CLI logical export and separate Storage object export completed off-site. | Not performed |
+| Pending | Isolated restore drill completed from the Free-plan logical export, including Storage and Auth configuration. | Not performed |
 | Pending | Production alert delivery tested end-to-end. | Not verified |
