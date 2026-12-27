@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Database } from "@/types/database";
-import type { Lead, Deal, Customer, TeamMember, AuditLog, SalesTarget, View } from "@/types/nexus";
+import type { Lead, Deal, Customer, TeamMember, AuditLog, SalesTarget, Membership, View } from "@/types/nexus";
 import { money, dateKey, friendlyError } from "@/lib/nexus/format";
 import {
   Activity, ArrowUpRight, Bell, BriefcaseBusiness, CalendarDays,
