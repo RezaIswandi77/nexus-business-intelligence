@@ -5,18 +5,19 @@
 
 ## Current baseline (verified from repository)
 - Next.js 15, React 19, TypeScript, Supabase Auth/PostgreSQL/RLS.
-- Existing entities: organizations, memberships, profiles, leads, customers, deals, activities, sales_targets, audit_logs, workspace_invitations.
-- Existing main UI is concentrated in `app/page.tsx` (about 62 KB / 636 lines; one Dashboard component and 35 useState calls at audit time).
-- No project, task, client portal, invoice, payment, or expense domain tables were found in the current migration baseline.
+- Existing entities: organizations, memberships, profiles, leads, customers, deals, activities, sales_targets, audit_logs, workspace_invitations, projects, milestones, tasks, task_comments, project_templates, and project_template_tasks.
+- The CRM application shell and several workflows are still concentrated in `app/page.tsx`; project delivery has started to move into `modules/projects/`.
+- Project, task, milestone, comment, and project-template tables exist in the live schema. Client portal, invoice, payment, and expense domains are not implemented.
 - Existing README explicitly says production use with real customer data is not yet safe.
-- Migration directory uses one squashed bootstrap baseline and 18 no-op compatibility markers. Preserve this strategy; add forward-only migrations.
+- The live database and repository now share 24 applied migration versions, including the restored project-template migration and applied task-hardening migration.
 
 ## Phase 0 — Repository and system audit
 **Status: initial inspection completed; runtime validation remains open.**
 - [x] Confirm repository, default branch, access, dependency manifest, source tree.
 - [x] Inspect architecture, production checklist, Supabase migration notes, baseline schema, security tests, invitation Edge Function.
 - [x] Identify current domains and large application entry point.
-- [ ] Run current CI/build and inspect latest workflow result.
+- [x] Run the repository and live-schema audit; identify migration drift, stale documentation, task update authorization gaps, and query pagination limits.
+- [ ] Verify the new fixes through CI and clean database reset.
 - [ ] Verify production Auth configuration, backup/restore, SMTP, monitoring.
 - [ ] Validate clean local database reset from the committed baseline.
 - [ ] Complete role-by-role and cross-tenant browser E2E tests.
@@ -45,13 +46,14 @@
 **Exit:** complete lead-to-won-client workflow with tenant and role tests.
 
 ## Phase 3 — Project and task engine
-**Status: database foundation applied; user interface is under review.**
+**Status: initial database foundation and workspace UI implemented; hardening and regression checks are in progress.**
 - [x] Add tenant-scoped projects linked to existing customers.
 - [x] Add milestones, tasks, subtasks, and task comments.
 - [x] Add RLS, composite tenant foreign keys, audit triggers, and column-level update grants.
 - [x] Generate database TypeScript types from the live schema.
-- [ ] Add project templates and starter workflows.
-- [ ] Complete project/task UI and browser regression tests.
+- [x] Add project template and reusable task/milestone database foundation.
+- [ ] Integrate template creation and editing into the project UI.
+- [ ] Complete project/task UI and browser regression tests; the current UI is an initial delivery workspace, not the final workflow.
 - Add web-development and digital-marketing starter templates.
 - Support fixed-price and retainer project types.
 - Add project board, list, and detail views.
@@ -111,8 +113,8 @@
 6. No production-ready claim before operational and pilot gates pass.
 
 ## Immediate next actions
-1. Establish CI status and clean build evidence.
-2. Create a repeatable local Supabase reset/test path.
-3. Extract the existing monolithic dashboard incrementally.
-4. Agree the role/permission matrix and tenant/client access model.
-5. Implement the first agency domain migration only after the schema design review.
+1. Close the migration-history gap and keep local/live schema contracts aligned.
+2. Enforce task-field permissions and database-owned completion timestamps.
+3. Add pagination and request sequencing to tenant-scoped workspace reads.
+4. Extract the existing CRM dashboard incrementally and centralize permissions.
+5. Add authenticated browser regression tests before shipping more domains.

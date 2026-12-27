@@ -460,6 +460,108 @@ export type Database = {
           },
         ]
       }
+      project_template_tasks: {
+        Row: {
+          created_at: string
+          description: string | null
+          due_offset_days: number | null
+          id: string
+          item_type: string
+          organization_id: string
+          priority: string
+          sort_order: number
+          template_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          due_offset_days?: number | null
+          id?: string
+          item_type?: string
+          organization_id: string
+          priority?: string
+          sort_order?: number
+          template_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          due_offset_days?: number | null
+          id?: string
+          item_type?: string
+          organization_id?: string
+          priority?: string
+          sort_order?: number
+          template_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_template_tasks_template_same_org_fkey"
+            columns: ["template_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "project_templates"
+            referencedColumns: ["id", "organization_id"]
+          },
+        ]
+      }
+      project_templates: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          is_archived: boolean
+          is_default: boolean
+          name: string
+          organization_id: string
+          project_type: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          is_archived?: boolean
+          is_default?: boolean
+          name: string
+          organization_id: string
+          project_type: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          is_archived?: boolean
+          is_default?: boolean
+          name?: string
+          organization_id?: string
+          project_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_templates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       projects: {
         Row: {
           budget: number
@@ -474,6 +576,7 @@ export type Database = {
           organization_id: string
           project_manager_id: string | null
           project_type: string
+          source_template_id: string | null
           start_date: string | null
           status: string
           updated_at: string
@@ -492,6 +595,7 @@ export type Database = {
           organization_id: string
           project_manager_id?: string | null
           project_type?: string
+          source_template_id?: string | null
           start_date?: string | null
           status?: string
           updated_at?: string
@@ -509,6 +613,7 @@ export type Database = {
           organization_id?: string
           project_manager_id?: string | null
           project_type?: string
+          source_template_id?: string | null
           start_date?: string | null
           status?: string
           updated_at?: string
@@ -534,6 +639,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_source_template_same_org_fkey"
+            columns: ["source_template_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "project_templates"
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -748,6 +860,19 @@ export type Database = {
       accept_workspace_invitation: {
         Args: { p_invitation_id: string }
         Returns: undefined
+      }
+      create_project_from_template: {
+        Args: {
+          p_budget?: number
+          p_currency?: string
+          p_customer_id: string
+          p_description?: string
+          p_due_date?: string
+          p_name: string
+          p_project_manager_id?: string
+          p_template_id: string
+        }
+        Returns: string
       }
       manage_workspace_member: {
         Args: {

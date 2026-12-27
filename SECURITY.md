@@ -2,17 +2,17 @@
 
 ## Project status
 
-Nexus Business Intelligence is an actively developed engineering project. It is deployed, but it is not yet a production-hardened CRM. Do not process sensitive production customer data until the remaining items in [the production checklist](docs/PRODUCTION_CHECKLIST.md) are complete.
+Nexus Agency is an actively developed engineering project. It is deployed, but it is not yet production-hardened. Do not process sensitive production customer data until the remaining items in [the production checklist](docs/PRODUCTION_CHECKLIST.md) are complete.
 
 ## Current security controls
 
 - Organization-scoped PostgreSQL Row Level Security on application tables.
-- Composite foreign keys to keep related records inside one organization.
-- Private-schema security-definer helpers and invoker-only public RPC wrappers.
-- No direct table privileges for the anonymous API role.
-- Restricted execution of the timestamp trigger function.
+- Composite foreign keys to keep CRM and project-delivery records inside one organization.
+- Private-schema authorization helpers and explicit grants for public RPCs.
+- No direct application-table privileges for the anonymous API role.
+- Project/task RLS, assignee update boundaries, and database-owned completion timestamps are covered by pgTAP regression tests.
+- Privileged project-template RPC execution is disabled for API roles until its UI workflow is shipped and reviewed.
 - JWT verification enabled for the workspace invitation Edge Function.
-- 33 pgTAP assertions plus transactional smoke tests for tenant isolation, audit capture, and invitation acceptance.
 
 These controls reduce risk but do not replace a full application security review or end-to-end testing across all roles.
 
