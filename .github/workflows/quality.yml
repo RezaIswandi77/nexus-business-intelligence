@@ -67,7 +67,7 @@ jobs:
           version: 2.122.1
 
       - name: Start local Supabase stack
-        run: supabase start --exclude studio,logflare,vector,edge-runtime,inbucket
+        run: supabase start --exclude studio,logflare,vector,edge-runtime,mailpit
 
       - name: Run database migration and pgTAP tests
         run: supabase test db
