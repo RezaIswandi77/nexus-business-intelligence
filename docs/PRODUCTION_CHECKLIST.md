@@ -45,6 +45,8 @@ The current Supabase security advisor still reports the leaked-password protecti
 
 ## Operations still required
 
+Operational procedures are documented in [docs/OPERATIONS_RUNBOOK.md](OPERATIONS_RUNBOOK.md). The runbook is a procedure, not evidence that backup retention, PITR, restore, or alert delivery have been configured and tested.
+
 - [ ] Configure database backups / point-in-time recovery and perform a restore drill.
 - [ ] Add production error monitoring and alerting.
 - [ ] Define incident response, data retention, and account offboarding procedures.
