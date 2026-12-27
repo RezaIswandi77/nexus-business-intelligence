@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Database } from "@/types/database";
-import type { Lead, Deal, Customer, TeamMember, AuditLog, SalesTarget, Membership, View } from "@/types/nexus";
+import type { Lead, Deal, Customer, TeamMember, AuditLog, SalesTarget, View } from "@/types/nexus";
 import { money, dateKey, friendlyError } from "@/lib/nexus/format";
 import {
   Activity, ArrowUpRight, Bell, BriefcaseBusiness, CalendarDays,
@@ -10,7 +10,7 @@ import {
   MoreHorizontal, Plus, Search, Settings2, Sparkles, Target, TrendingUp, Users, X, Zap, Trash2, Pencil
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { fetchAllPages } from "@/lib/supabase/pagination";
+import { getCrmWorkspaceData } from "@/modules/crm/service";
 import { navItems } from "@/lib/nexus/navigation";
 import { serializeCsv } from "@/lib/nexus/csv";
 import { ProjectsPanel } from "@/modules/projects/ProjectsPanel";
@@ -140,37 +140,15 @@ export default function Dashboard() {
       const today = new Date();
       const monthStart = dateKey(new Date(today.getFullYear(), today.getMonth(), 1));
       const monthEnd = dateKey(new Date(today.getFullYear(), today.getMonth() + 1, 0));
-      const [leadRows, dealRows, customerRows, memberRows, auditResult, targetResult] = await Promise.all([
-        fetchAllPages((from, to) => supabase.from("leads").select("id,name,company,email,estimated_value,status,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).order("id", { ascending: true }).range(from, to)),
-        fetchAllPages((from, to) => supabase.from("deals").select("id,title,value,stage,probability").eq("organization_id", org.id).order("created_at", { ascending: false }).range(from, to)),
-        fetchAllPages((from, to) => supabase.from("customers").select("id,name,email,phone,company,status,notes,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).range(from, to)),
-        fetchAllPages((from, to) => supabase.from("memberships").select("id,user_id,role,created_at").eq("organization_id", org.id).order("created_at", { ascending: true }).order("id", { ascending: true }).range(from, to)),
-        supabase.from("audit_logs").select("id,action,entity_type,entity_id,created_at").eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100),
-        supabase.from("sales_targets").select("id,target_amount,period_start,period_end").eq("organization_id", org.id).eq("period_start", monthStart).eq("period_end", monthEnd).order("created_at", { ascending: false }).limit(1),
-      ]);
-      if (auditResult.error) throw auditResult.error;
-      if (targetResult.error) throw targetResult.error;
-      const workspaceMembers = memberRows as { id: string; user_id: string; role: string; created_at: string }[];
-      const memberIds = workspaceMembers.map((member) => member.user_id);
-      let profiles: { id: string; full_name: string | null; avatar_url: string | null }[] = [];
-      if (memberIds.length) {
-        const { data: profileData, error: profileError } = await supabase.from("profiles").select("id,full_name,avatar_url").in("id", memberIds);
-        if (profileError) throw profileError;
-        profiles = profileData ?? [];
-      }
+      const workspaceData = await getCrmWorkspaceData(supabase, org.id, uid, monthStart, monthEnd);
       if (loadId !== workspaceLoadIdRef.current) return;
-      setTeamMembers(workspaceMembers.map((member) => {
-        const profile = profiles.find((item) => item.id === member.user_id);
-        return { id: member.user_id, membership_id: member.id, full_name: profile?.full_name ?? null, avatar_url: profile?.avatar_url ?? null, role: member.role, joined_at: member.created_at, is_current_user: member.user_id === uid };
-      }));
-      setLeads(leadRows as Lead[]);
-      setDeals(dealRows as Deal[]);
-      setCustomers(customerRows as Customer[]);
-      setAuditLogs((auditResult.data ?? []) as AuditLog[]);
-      const currentTarget = ((targetResult.data ?? []) as SalesTarget[])[0] ?? null;
-      setSalesTarget(currentTarget);
-      if (loadId !== workspaceLoadIdRef.current) return;
-      setTargetAmount(String(currentTarget?.target_amount ?? 0));
+      setTeamMembers(workspaceData.teamMembers);
+      setLeads(workspaceData.leads);
+      setDeals(workspaceData.deals);
+      setCustomers(workspaceData.customers);
+      setAuditLogs(workspaceData.auditLogs);
+      setSalesTarget(workspaceData.salesTarget);
+      setTargetAmount(String(workspaceData.salesTarget?.target_amount ?? 0));
     } catch (error) {
       if (loadId === workspaceLoadIdRef.current) notify(friendlyError(error));
     } finally {
